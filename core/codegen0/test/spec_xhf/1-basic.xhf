@@ -171,7 +171,7 @@ PARAM[
 ]
 OUT:
  <h2>xval and 8</h2>
-OUT_JS:
+OUT[js]:
  <h2>xval and 0</h2>
 
 PARAM[
@@ -461,7 +461,7 @@ IN:
 OUT:
  1
  
-OUT_JS:
+OUT[js]:
  true
  
 
@@ -473,7 +473,7 @@ IN:
 OUT:
  1
  
-OUT_JS:
+OUT[js]:
  true
  
 

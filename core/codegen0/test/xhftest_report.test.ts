@@ -136,10 +136,12 @@ test('summary shows coverage and groups failures by cause', async () => {
       // The message of a syntax error differs among runtimes.
       ...failures.filter((f) => f.item.TITLE !== 'bad generated code'),
       {...noSuchWidget, message: 'No such widget yatt:nosuch for token element at f9.yatt line 7 column 3'},
-    ]
+    ],
+    todo: [],
+    todoPassed: [],
   })
   assertEquals(summary.split('\n'), [
-    'spec coverage: 33.3% (5 passed / 15 items): 3 nimpl, 5 other failures, 2 skipped',
+    'spec coverage: 33.3% (5 passed / 15 items): 3 nimpl, 5 other failures, 0 todo, 2 skipped',
     'NIMPL:',
     `   3  ${NIMPL_SITE}`,
     '      failures.xhf:40, failures.xhf:49, failures.xhf:55',
