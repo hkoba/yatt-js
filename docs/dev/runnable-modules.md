@@ -88,5 +88,40 @@ js 側の実装は `src/xhftest_lang.ts`）。js のテストは言語 `js` と�
 - 未知の言語・添字を付けられないフィールドへの添字・重複フィールド（`TAG`、`REQUIRE` 以外）・
   未知のフィールド（旧 `OUT_JS` など）は、ファイル名と行番号付きのエラーになる。
 
+### YATT::Lite との同期
+
+YATT::Lite の `t/xhf/lite/*.xhf` を正本とし、`test/spec_xhf/` の写しとの関係は次のとおり。
+
+- 写し = 正本 + js の進捗を表す行（`TODO[js]:`、`SKIP[js]:`）。それ以外の差
+  （`ONLY`、`OUT[js]`、`ERROR[js]`、item の追加など、恒久的な差）は正本に入れてもらう。
+- どの版の正本と同期したかを `test/spec_xhf/UPSTREAM` に1ファイル1行で記録する
+  （ファイル名、yatt_lite のコミット、そのコミットでの blob）。
+
+写しが今の基準と食い違っていないかは、js の進捗の行を除いて blob を比べれば分かる。
+
+```sh
+cd core/codegen0/test/spec_xhf
+f=1-basic.xhf
+grep -vE '^(TODO|SKIP)\[js\]:' $f | git hash-object --stdin   # UPSTREAM の blob と同じはず
+```
+
+正本の更新を取り込むときは、基準の blob を共通祖先にして3方向マージする
+（`YATT` は YATT::Lite の clone、`NEW` は取り込みたいコミット）。
+
+```sh
+cd core/codegen0/test/spec_xhf
+f=1-basic.xhf
+base=$(awk -v f=$f '$1 == f {print $3}' UPSTREAM)
+git -C $YATT cat-file blob $base > /tmp/$f.base
+git -C $YATT show "${NEW}:t/xhf/lite/$f" > /tmp/$f.new
+git merge-file $f /tmp/$f.base /tmp/$f.new   # 衝突があれば解消する
+```
+
+取り込んだら、`UPSTREAM` の行を新しいコミットと blob
+（`git -C $YATT rev-parse "${NEW}:t/xhf/lite/$f"`）に更新し、
+新しく失敗する item に `TODO[js]` を付ける。
+逆に js 側で恒久的な差を足したいときは、`TODO[js]`/`SKIP[js]` の行を除いたものを
+YATT::Lite に取り込んでもらい、マージ後に `UPSTREAM` を更新する。
+
 > 補足: ジェネレータを `.xhf` に対して直接 `xhftest.ts` で流すと、未実装機能を含む item
 > （例: 一部の `<yatt:body/>`）でエラーになることがある。網羅的な合否は `deno test` を正とする。
