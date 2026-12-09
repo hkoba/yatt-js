@@ -6,12 +6,12 @@
       "name": "yatt",
       "dependencies": {
         "esbuild": "^0.24.2",
-        "typescript": "^5.4.5",
+        "typescript": "^5.9.3",
       },
       "devDependencies": {
         "@cross/test": "npm:@jsr/cross__test@^0.0.10",
-        "@std/assert": "npm:@jsr/std__assert@^1",
-        "source-map": "npm:source-map",
+        "@std/assert": "npm:@jsr/std__assert@^1.0.19",
+        "source-map": "npm:source-map@0.8.0",
       },
     },
     "adapter/express": {
@@ -36,7 +36,7 @@
         "@yatt/lrxml": "workspace:*",
         "@yatt/xhf": "workspace:*",
         "esbuild": "^0.24.2",
-        "source-map": "^0.7.4",
+        "source-map": "0.8.0",
         "typescript": "npm:typescript",
       },
     },
@@ -333,7 +333,7 @@
 
     "signal-exit": ["signal-exit@4.1.0", "", {}, "sha512-bzyZ1e88w9O1iNJbKnOlvYTrWPDl46O1bG0D3XInv+9tkPrxrN8jUUTiFlDkkmKWgn1M6CfIA13SuGqOa9Korw=="],
 
-    "source-map": ["source-map@0.7.6", "", {}, "sha512-i5uvt8C3ikiWeNZSVZNWcfZPItFQOsYTUAOkcUPGd8DqDy1uOUikjt5dG+uRlwyvR108Fb9DOd4GvXfT0N2/uQ=="],
+    "source-map": ["source-map@0.8.0", "", {}, "sha512-d8EqvL+k/SOXCreS/SUzg2ciyHqBBLcN/yuRjFsbvVhHTE2pgei7oAhmPM7kWFbkX6OSMQfUq4KbkF3au9lhYQ=="],
 
     "statuses": ["statuses@2.0.2", "", {}, "sha512-DvEy55V3DB7uknRo+4iOGT5fP1slR8wQohVdknigZPMpMstaKJQWhwiYBACJE3Ul2pTnATihhBYnRhZQHGBiRw=="],
 
