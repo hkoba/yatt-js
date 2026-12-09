@@ -330,7 +330,7 @@ OUT:
  
 
 TITLE: entvar:html
-SKIP: 1
+TODO[js]: <:yatt:x> 形式の引数（putargs が NIMPL）
 IN:
  <yatt:foo id="foobar" class="article">
    <:yatt:title><b>B</b>old</:yatt:title>
@@ -358,7 +358,7 @@ OUT:
  
 
 TITLE: entvar:code
-SKIP: 1
+TODO[js]: <:yatt:x> 形式の引数（putargs が NIMPL）
 IN:
  <yatt:foo id="foobar" class="article">
    <:yatt:title><b>B</b>old</:yatt:title>
@@ -386,7 +386,7 @@ OUT:
  
 
 TITLE: var element
-SKIP: 1
+TODO[js]: <:yatt:x> 形式の引数（putargs が NIMPL）
 IN:
  <yatt:foo id="foobar" class="article">
    <:yatt:title><b>B</b>old</:yatt:title>
@@ -479,7 +479,7 @@ OUT[js]:
 
 
 TITLE: valueless value for value => error.
-SKIP: 1
+TODO[js]: 値なし引数のエラー検出
 IN:
  <yatt:foo x/>
  <!yatt:widget foo x=value>
@@ -487,7 +487,7 @@ IN:
 ERROR: ^argument 'x' requires value expression like '=...'
 
 TITLE: valueless value for list => error.
-SKIP: 1
+TODO[js]: 値なし引数のエラー検出
 IN:
  <yatt:foo x/>
  <!yatt:widget foo x=list>
@@ -495,7 +495,7 @@ IN:
 ERROR: ^argument 'x' requires value expression like '=...'
 
 TITLE: valueless arg for text => error.
-SKIP: 1
+TODO[js]: 値なし引数のエラー検出
 IN:
  <yatt:foo x/>
  <!yatt:widget foo x>
@@ -517,7 +517,6 @@ OUT:
  
 
 TITLE: valueless arg pass thru (html -> html)
-SKIP: 1
 # html->as_escaped は as_lvalue と同じ値を返すので、これで大丈夫。
 IN:
  <!yatt:args x=html>
@@ -532,7 +531,7 @@ OUT:
  
 
 TITLE: body pass thru, 3level
-SKIP: 1
+TODO[js]: 3段の body の受け渡しで出力が一致しない
 IN:
  <yatt:listx>bar(&yatt:label;)</yatt:listx>
  
@@ -547,7 +546,7 @@ OUT:
  
 
 TITLE: empty :att arg
-SKIP: 1
+TODO[js]: <:yatt:x> 形式の引数（putargs が NIMPL）
 IN:
  <yatt:foo x="X" y="Y">
    <:yatt:arg></:yatt:arg>
@@ -563,7 +562,7 @@ OUT:
  
 
 TITLE: attr (simple case: attName == varName)
-SKIP: 1
+TODO[js]: attr 型
 IN:
  <!yatt:args class=attr>
  <div&yatt:class;></div>
@@ -573,7 +572,7 @@ PARAM[
 OUT:
  <div class="foo"></div>
 
-SKIP: 1
+TODO[js]: attr 型
 PARAM[
 - 
 ]
@@ -582,7 +581,7 @@ OUT:
 
 
 TITLE: attr with default value
-SKIP: 1
+TODO[js]: attr 型
 IN:
  <!yatt:args type=attr?text name=attr! value=attr! size=attr?10>
  <input &yatt:type; &yatt:name; &yatt:value; &yatt:size;/>
@@ -597,7 +596,7 @@ OUT:
 
 
 TITLE: attr(other,value)
-SKIP: 1
+TODO[js]: attr 型
 IN:
  <!yatt:args color=attr:class>
  <div&yatt:color(bar,baz);></div>
@@ -607,7 +606,7 @@ PARAM[
 OUT:
  <div class="foo bar baz"></div>
 
-SKIP: 1
+TODO[js]: attr 型
 PARAM[
 ]
 OUT:
@@ -616,7 +615,7 @@ OUT:
 
 
 TITLE: nested array subscript
-SKIP: ls[-1] がJSでは困る← ecma2022 の at() を生成すべき
+TODO[js]: 入れ子の配列添字（ls[-1] には ecma2022 の at() を生成すべき）
 IN:
  <!yatt:args ls=list>
  (&yatt:ls[-1][:ls[0]];)
@@ -635,7 +634,7 @@ OUT:
  (baz)
 
 
-SKIP: 1
+TODO[js]: 入れ子の配列添字
 PARAM[
 [
 - 0
@@ -691,7 +690,7 @@ IN:
  &yatt:xb;
 
 FILE: base_loop.yatt
-SKIP: 1
+SKIP[js]: 自己参照の base を検出できず、無限ループでメモリを使い果たす（本来は TODO）
 IN:
  <!yatt:base file="base_loop.yatt">
  This should raise error
@@ -725,7 +724,7 @@ ERROR: Too many arguments for widget <yatt:foo>: "xxx" 'yyy'   "zzz"
 
 
 TITLE: (prohibited use of) positional code argument should raise (somewhat) understandable error
-SKIP: 1
+TODO[js]: code 型の引数に文字列を渡したときのエラー（cast が NIMPL）
 IN:
  <yatt:foo "print $CON 'bar'"/>
  
@@ -736,7 +735,7 @@ ERROR: Invalid text expression for variable 'mycode': print \$CON 'bar'
 
 
 TITLE: [delegate] can be written as "delegate" too
-SKIP: 1
+TODO[js]: 引数の型を "delegate" と文字列で書く表記
 IN:
  <yatt:bar x=3/>
  <!yatt:widget foo x>
