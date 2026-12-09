@@ -1,9 +1,9 @@
 #!/usr/bin/env -S deno test -RE
 
 import {test} from "@cross/test"
-import {assertEquals} from '@std/assert'
+import {assertEquals, assertThrows} from '@std/assert'
 
-import {parseAsArrayList, parseAsObjectList, parseAsObjectListWithLineno} from '../src/parse.ts'
+import {parseAsArrayList, parseAsObjectList, parseAsObjectListWithLineno, parseAsFieldListWithLineno} from '../src/parse.ts'
 
 const testObjectList = (str: string, expected: any) => {
   const msg = `parseAsObjectList(${JSON.stringify(str)}) -> ${JSON.stringify(expected)}`
@@ -240,4 +240,35 @@ qux[
     {lineno: 8, value: {baz: "2"}},
     {lineno: 11, value: {qux: ["a"]}},
   ])
+})
+
+test("parseAsFieldListWithLineno keeps duplicate fields and their line numbers", () => {
+  const src = `# leading comment
+TITLE: a
+TAG: x
+TAG: y
+OUT[js]:
+ multi
+ line
+
+PARAM[
+- 1
+]
+`
+  assertEquals([...parseAsFieldListWithLineno(src)], [
+    {lineno: 2, fields: [
+      {name: "TITLE", value: "a", lineno: 2},
+      {name: "TAG", value: "x", lineno: 3},
+      {name: "TAG", value: "y", lineno: 4},
+      {name: "OUT[js]", value: "multi\nline\n", lineno: 5},
+    ]},
+    {lineno: 9, fields: [
+      {name: "PARAM", value: ["1"], lineno: 9},
+    ]},
+  ])
+})
+
+test("parseAsFieldListWithLineno rejects a field without name", () => {
+  assertThrows(() => [...parseAsFieldListWithLineno(`foo: 1\n- bar\n`)],
+               Error, "field without name at line 2")
 })
