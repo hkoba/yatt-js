@@ -69,8 +69,24 @@ deno test -RE test/spec_xhf.test.ts -- path/to/other.xhf              # 別の .
 `ctx.NIMPL()` は `NimplError` を投げ、テスト出力では `NIMPL: 関数名 (ファイル:行)` と
 表示される（スタックは `DEBUG_CGEN=2` のときのみ）。
 
-カバー率は `passed / (passed + 失敗 + SKIP)` で、集計の先頭行に出る。
+カバー率は `passed / (passed + 失敗 + TODO + SKIP)` で、集計の先頭行に出る。
 NIMPL によるコンパイル失敗の後続 item も、同じ NIMPL の件数に含める。
+
+### `.xhf` の言語別指定（`FIELD[lang]`、`ONLY`、`TODO`）
+
+`.xhf` は YATT::Lite（Perl）と共有する仕様テストなので、言語ごとの違いは
+YATT::Lite GH-312 の規則で書く（詳細は `YATT::Lite::Test::XHFTest` の POD。
+js 側の実装は `src/xhftest_lang.ts`）。js のテストは言語 `js` として解決される。
+
+- `OUT[js]:` などは、js でだけ添字なしの `OUT:` を上書きする。添字を付けられるのは
+  item の `OUT ERROR ERROR_BODY SKIP TODO PERL_MINVER REQUIRE` とヘッダの `YATT_CONFIG YATT_RC`。
+  `OUT`/`ERROR`/`ERROR_BODY` はまとめて解決する（`ERROR[js]:` があれば、js では添字なしの `OUT:` も無視）。
+- `ONLY: perl` の item は js では SKIP。ただし `IN` のファイルは定義されるので、`f%d.yatt` の連番は全言語で同じ。
+- `SKIP[js]: 理由` は「js では対応しない」、`TODO[js]: 理由` は「未実装」。
+  TODO の item は実行するが、失敗してもテストは落ちず、集計の `TODO:` に原因別に出る。
+  通ってしまったら `TODO passed` と出るので、TODO を外す。
+- 未知の言語・添字を付けられないフィールドへの添字・重複フィールド（`TAG`、`REQUIRE` 以外）・
+  未知のフィールド（旧 `OUT_JS` など）は、ファイル名と行番号付きのエラーになる。
 
 > 補足: ジェネレータを `.xhf` に対して直接 `xhftest.ts` で流すと、未実装機能を含む item
 > （例: 一部の `<yatt:body/>`）でエラーになることがある。網羅的な合否は `deno test` を正とする。

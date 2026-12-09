@@ -6,7 +6,11 @@ import {assertEquals, assertMatch, fail} from '@std/assert'
 import {readFileSync} from 'node:fs'
 import {basename} from 'node:path'
 
-import {parseAsObjectListWithLineno} from '@yatt/xhf'
+import {parseAsFieldListWithLineno} from '@yatt/xhf'
+
+import {
+  onlySkipReason, resolveLangFields, type Lang
+} from './xhftest_lang.ts'
 
 import type {YattConfig} from './config.ts'
 
@@ -28,8 +32,11 @@ export type Header = {
   ONLY_UTF8?: string
 }
 
+// Fields after FIELD[lang] and ONLY are resolved (See xhftest_lang.ts).
 export interface ItemSpec {
   SKIP?: string
+  TODO?: string
+  ONLY?: string
   BREAK?: string
 
   FILE?: string
@@ -39,7 +46,6 @@ export interface ItemSpec {
   IN?: string
   PARAM?: string[]
   OUT?: string
-  OUT_JS?: string
   ERROR?: string
 }
 
@@ -55,6 +61,8 @@ export interface TestItemBase {
   lineno: number
 
   BREAK: boolean
+  // Set if the item is expected to fail, with the reason.
+  TODO?: string
 
   FILE: string
   IN: string
@@ -73,17 +81,13 @@ export type TestItemError = TestItemBase & {
 }
 
 /*
-  BREAK?: string
-  SKIP?: string
-  TODO?: string
-  PERL_MINVER?: string
+  Not used here yet:
 
+  PERL_MINVER?: string
   RANDOM?: string
   ERROR_BODY?: string
-
-  REQUIRE?: string
-
-  TAG?: string
+  REQUIRE?: string[]
+  TAG?: string[]
   CON_CLASS?: string
  */
 
@@ -99,10 +103,14 @@ export type Results = {
   passed: number
   skipped: number
   failures: Failure[]
+  // Failures of the items with TODO. They don't fail the tests.
+  todo: Failure[]
+  // Items with TODO which passed. Their TODO should be removed.
+  todoPassed: TestItem[]
 }
 
 export function emptyResults(): Results {
-  return {passed: 0, skipped: 0, failures: []}
+  return {passed: 0, skipped: 0, failures: [], todo: [], todoPassed: []}
 }
 
 type CompileFailure = {item: TestItem, error: unknown}
@@ -152,9 +160,9 @@ export function runtests(files: string[], baseConfig: YattConfig): void {
 export function prepareFile(fn: string, baseConfig: YattConfig, results: Results): {
   testItems: TestItem[], ctx: RunContext
 } {
-  const {header, sourceCache, testItems, skipped} = loadTestItems(fn, {})
+  const {header, sourceCache, testItems, skippedItems} = loadTestItems(fn, {})
 
-  results.skipped += skipped
+  results.skipped += skippedItems.length
 
   const baseCgen = cgenSettings('populator', {
     ...header,
@@ -211,13 +219,23 @@ export async function runItem(item: TestItem, ctx: RunContext): Promise<void> {
     }
   } catch (error) {
     const failure = describeFailure(item, error, ctx)
+    const report = formatReport(failure, error, outputs, debugCgen(ctx))
+    if (item.TODO != null) {
+      ctx.results.todo.push(failure)
+      if (debugCgen(ctx) >= 1) {
+        console.log(`TODO ${report}`)
+      }
+      return
+    }
     ctx.results.failures.push(failure)
-    throw errorWithoutStack(
-      formatReport(failure, error, outputs, debugCgen(ctx))
-    )
+    throw errorWithoutStack(report)
   }
 
   ctx.results.passed++
+  if (item.TODO != null) {
+    ctx.results.todoPassed.push(item)
+    console.warn(`TODO passed: ${itemLocation(item)} ${itemTitle(item)}: ${item.TODO}`)
+  }
 }
 
 // The frames of the thrown error would only point here. The report has the
@@ -347,17 +365,24 @@ function hideGeneratedModules(text: string, outputs: OutputRecord[]): string {
  * Coverage of the spec, followed by the failures grouped by cause to show
  * which fix would resolve how many items.
  */
-export function formatSummary({passed, skipped, failures}: Results): string {
+export function formatSummary(
+  {passed, skipped, failures, todo, todoPassed}: Results
+): string {
   const nimpl = failures.filter((f) => f.nimpl != null)
   const others = failures.filter((f) => f.nimpl == null)
-  const total = passed + skipped + failures.length
+  const total = passed + skipped + failures.length + todo.length
   const percent = total ? (passed / total * 100).toFixed(1) : '0.0'
 
   return [
     `spec coverage: ${percent}% (${passed} passed / ${total} items)`
-      + `: ${nimpl.length} nimpl, ${others.length} other failures, ${skipped} skipped`,
+      + `: ${nimpl.length} nimpl, ${others.length} other failures,`
+      + ` ${todo.length} todo, ${skipped} skipped`,
     ...formatGroups('NIMPL:', nimpl, (f) => f.nimpl!),
     ...formatGroups('Other failures:', others, (f) => failureCause(f.message)),
+    ...formatGroups('TODO:', todo, (f) => f.nimpl ?? failureCause(f.message)),
+    ...(todoPassed.length
+      ? ['TODO passed (remove the TODO):', `      ${todoPassed.map(itemLocation).join(', ')}`]
+      : []),
   ].join('\n')
 }
 
@@ -390,7 +415,8 @@ function failureCause(message: string): string {
 }
 
 function testTitle(item: TestItem): string {
-  return `${itemLocation(item)} [${filename2widgetname(item.realfile)}] ${itemTitle(item)}`
+  const todo = item.TODO != null ? ' # TODO' : ''
+  return `${itemLocation(item)} [${filename2widgetname(item.realfile)}] ${itemTitle(item)}${todo}`
 }
 
 function itemTitle(item: TestItemBase, params?: string[]): string {
@@ -510,58 +536,70 @@ async function runCompiledWidget(
   return CON.buffer
 }
 
-export function loadTestItems(fn: string, config: SourceConfig): {
+export type SkippedItem = {item: TestItem, reason: string}
+
+export function loadTestItems(fn: string, config: SourceConfig, lang: Lang = 'js') {
+  return loadTestItemsFromString(readFileSync(fn, {encoding: "utf-8"}), fn, config, lang)
+}
+
+/**
+ * Items are resolved for `lang`. Skipped items still define their files and
+ * pass TITLE etc. to the following items, so that file numbering (f%d.yatt)
+ * is same in all languages, as YATT::Lite::Test::XHFTest does.
+ */
+export function loadTestItemsFromString(
+  xhf_content: string, fn: string, config: SourceConfig, lang: Lang = 'js'
+): {
   header: Header,
   testItems: TestItem[],
+  skippedItems: SkippedItem[],
   sourceCache: SourceRegistry,
-  skipped: number
 } {
-  
+
   config.sourceLoader = undefined;
   config.sourceTester = undefined;
 
-  const xhf_content = readFileSync(fn, {encoding: "utf-8"})
-  const xhf_stream = parseAsObjectListWithLineno(xhf_content, {header: true})
-  const header = xhf_stream.next()?.value?.value as Header
-  // console.log('header: ', header)
+  const paragraphs = parseAsFieldListWithLineno(xhf_content, {header: true})
+  const first = paragraphs.next()
+  const header = (first.done ? {} : resolveLangFields('header', first.value.fields, lang, fn)) as Header
 
   const sourceCache = new SourceRegistry(config);
 
   const now = Date.now()
   let fileNo = 0
-  let skipped = 0
+  let prevItem: TestItem | undefined
   const testItems: TestItem[] = []
-  for (const {lineno, value} of xhf_stream) {
-    const item = value as ItemSpec
-    if (item.IN != null) {
+  const skippedItems: SkippedItem[] = []
+  for (const {lineno, fields} of paragraphs) {
+    const spec = resolveLangFields('item', fields, lang, fn) as ItemSpec
+    if (spec.IN != null) {
       ++fileNo
     }
 
-    if (item.SKIP) {
-      const lastTestItem = testItems[testItems.length - 1]
-      let title = item.TITLE ?? (lastTestItem ? itemTitle(lastTestItem, item.PARAM) : fileNo)
-      if (item.SKIP !== "1") {
-        title += ": " + item.SKIP
-      }
-      console.warn(`SKIP: ${basename(fn)}:${lineno} ${title}`)
-      skipped++
-      continue
-    }
-
     const [realfile, testItem] = parseTestItemSpec(
-      item, fileNo, {xhfFile: fn, lineno}, testItems[testItems.length-1]
+      spec, fileNo, {xhfFile: fn, lineno}, prevItem
     )
 
-    if (item.IN != null) {
-      sourceCache.setFile(realfile, item.IN, now, item.TITLE)
+    if (spec.IN != null) {
+      sourceCache.setFile(realfile, spec.IN, now, spec.TITLE)
     }
 
-    if (testItem) {
+    if (! testItem) {
+      continue
+    }
+    prevItem = testItem
+
+    const reason = onlySkipReason(spec.ONLY, lang)
+      ?? (spec.SKIP ? `SKIP${spec.SKIP !== "1" ? ": " + spec.SKIP : ""}` : undefined)
+    if (reason != null) {
+      console.warn(`SKIP: ${itemLocation(testItem)} ${itemTitle(testItem)} (${reason})`)
+      skippedItems.push({item: testItem, reason})
+    } else {
       testItems.push(testItem)
     }
   }
 
-  return {header, testItems, sourceCache, skipped}
+  return {header, testItems, skippedItems, sourceCache}
 }
 
 export function parseTestItemSpec(
@@ -576,9 +614,6 @@ export function parseTestItemSpec(
     if (IN == null) {
       throw new Error(`First item must have "IN" field!`)
     }
-    if (TITLE == null) {
-      throw new Error(`First item must have "TITLE" field!`)
-    }
   }
 
   const BREAK: boolean = spec.BREAK ? true : false;
@@ -588,11 +623,11 @@ export function parseTestItemSpec(
 
   WIDGET ??= filename2widgetname(realfile)
 
-  TITLE ??= prevItem!.TITLE
+  TITLE ??= prevItem?.TITLE ?? ''
   IN ??= prevItem!.IN
 
   let testItem: TestItem | undefined
-  const out = spec.OUT_JS ?? spec.OUT
+  const out = spec.OUT
   if (out != null) {
     testItem = {
       ...spec,

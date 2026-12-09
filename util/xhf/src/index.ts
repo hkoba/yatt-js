@@ -1,2 +1,2 @@
-export {parser, parseAsObjectList, parseAsObjectListWithLineno, parseAsArrayList} from './parse.ts'
-
+export {parser, parseAsObjectList, parseAsObjectListWithLineno, parseAsFieldListWithLineno, parseAsArrayList} from './parse.ts'
+export type {XHF_Field} from './parse.ts'

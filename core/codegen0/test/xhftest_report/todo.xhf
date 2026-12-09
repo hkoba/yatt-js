@@ -1,0 +1,35 @@
+# Fixture of TODO, ONLY and SKIP[js] for xhftest_lang.test.ts
+
+TITLE: todo, fails
+TODO: not yet
+IN:
+ <yatt:nosuch/>
+OUT:
+ x
+
+TITLE: todo, passes
+TODO[js]: done already
+IN:
+ hello
+OUT:
+ hello
+
+TITLE: perl only
+ONLY: perl
+IN:
+ <?perl= 1?>
+OUT:
+ 1
+
+TITLE: skipped in js
+SKIP[js]: out of scope
+IN:
+ x
+OUT:
+ x
+
+TITLE: after skipped
+IN:
+ world
+OUT:
+ world

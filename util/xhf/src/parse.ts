@@ -67,15 +67,46 @@ export function* parser(
   }
 }
 
+/** A top level field of a paragraph, with the line number where it starts. */
+export type XHF_Field = {
+  name: string
+  value: XHF_Item
+  lineno: number
+}
+
+/**
+ * Yields each paragraph as a list of fields, keeping their order and
+ * duplicate names as they are (XHF allows duplicate names, like mail headers).
+ * Meaning of duplicates is up to the caller.
+ */
+export function* parseAsFieldListWithLineno(
+  str: string, options?: XHF_Options
+): Generator<{lineno: number, fields: XHF_Field[]}> {
+  for (const {lineno, items, linenos} of parseBlocks(str, options)) {
+    const fields: XHF_Field[] = []
+    let i = 0
+    for (const {lineno, named} of linenos) {
+      if (! named) {
+        throw new Error(`Invalid XHF: field without name at line ${lineno}`)
+      }
+      fields.push({name: items[i] as string, value: items[i+1], lineno})
+      i += 2
+    }
+    yield {lineno, fields}
+  }
+}
+
 function* parseBlocks(
   str: string, options?: XHF_Options
-): Generator<{lineno: number, items: XHF_Item[]}> {
+): Generator<{lineno: number, items: XHF_Item[], linenos: {lineno: number, named: boolean}[]}> {
 
   const lexer = tokenizer(str, options)
   let chunk
   while (!(chunk = lexer.next()).done) {
     const lineno = chunk.value[0]?.lineno ?? 1
     const result = []
+    // Line numbers of top level items.
+    const linenos = []
     const chunkLexer = (function*(chunk) { for (const item of chunk) { yield item }})(chunk.value)
     let item
     while (!(item = chunkLexer.next()).done) {
@@ -86,9 +117,10 @@ function* parseBlocks(
       if (token.name !== '') {
         result.push(token.name)
       }
+      linenos.push({lineno: token.lineno, named: token.name !== ''})
       result.push(parse_by_sigil(token, chunkLexer))
     }
-    yield {lineno, items: result}
+    yield {lineno, items: result, linenos}
   }
 }
 
