@@ -1059,6 +1059,12 @@
             "npm:typescript@^4.4.2"
           ]
         }
+      },
+      "util/xhfsync": {
+        "dependencies": [
+          "jsr:@cross/test@^0.0.9",
+          "jsr:@std/assert@0.223"
+        ]
       }
     }
   }

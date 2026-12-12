@@ -1,0 +1,19 @@
+{
+  "name": "@yatt/xhfsync",
+  "version": "0.0.1",
+  "description": "Keeps copies of xhf test files in sync with their upstream, with progress fields like TODO[js] kept",
+  "module": "src/index.ts",
+  "scripts": {},
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hkoba/yatt-js.git"
+  },
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/hkoba/yatt-js/issues"
+  },
+  "homepage": "https://github.com/hkoba/yatt-js#readme",
+  "dependencies": {
+    "@yatt/xhf": "workspace:*"
+  }
+}

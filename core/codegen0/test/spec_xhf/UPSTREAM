@@ -3,7 +3,7 @@
 # Each line: <file> <commit of yatt_lite> <blob of t/xhf/lite/<file> in it>
 #
 # The file here is the blob plus the lines of js progress (TODO[js], SKIP[js]).
-# Updates from YATT::Lite are merged with this blob as the base.
+# Updates from YATT::Lite are merged by src/spec_xhf_sync.ts, with this blob as the base.
 # See "YATT::Lite との同期" in docs/dev/runnable-modules.md.
 
 1-basic.xhf 586c35955a5c4e5f3f329f8d50344820f4994079 92522b343f2e548574881e770ed1fb764fe2f437

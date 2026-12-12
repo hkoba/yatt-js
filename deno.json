@@ -10,7 +10,8 @@
     "core/codegen0/example/*/*",
     "adapter/express",
     "adapter/gas-clasp",
-    "util/xhf"
+    "util/xhf",
+    "util/xhfsync"
   ],
   "imports": {
     "@cross/test": "jsr:@cross/test@^0.0.10",

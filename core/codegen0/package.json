@@ -20,6 +20,7 @@
   "homepage": "https://github.com/hkoba/yatt-js#readme",
   "dependencies": {
     "@yatt/xhf": "workspace:*",
+    "@yatt/xhfsync": "workspace:*",
     "@yatt/lrxml": "workspace:*",
     "esbuild": "^0.24.2",
     "source-map": "0.8.0",

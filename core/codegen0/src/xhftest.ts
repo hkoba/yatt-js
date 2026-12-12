@@ -130,6 +130,15 @@ type RunHooks = {
   onCompileError: (error: unknown) => void
 }
 
+/** The config which the xhf files of test/spec_xhf assume. */
+export function specConfig(debug?: YattConfig['debug']): YattConfig {
+  return {
+    debug,
+    ext_public: ['.ytjs', '.yatt', '.html'],
+    body_argument_name: 'body'
+  }
+}
+
 export function runtests(files: string[], baseConfig: YattConfig): void {
 
   const results = emptyResults()
@@ -158,7 +167,7 @@ export function runtests(files: string[], baseConfig: YattConfig): void {
 }
 
 export function prepareFile(fn: string, baseConfig: YattConfig, results: Results): {
-  testItems: TestItem[], ctx: RunContext
+  testItems: TestItem[], skippedItems: SkippedItem[], ctx: RunContext
 } {
   const {header, sourceCache, testItems, skippedItems} = loadTestItems(fn, {})
 
@@ -176,6 +185,7 @@ export function prepareFile(fn: string, baseConfig: YattConfig, results: Results
 
   return {
     testItems,
+    skippedItems,
     ctx: {$yatt, baseCgen, results, compileFailures: new Map()}
   }
 }
@@ -404,7 +414,7 @@ function formatGroups(
   return lines.length ? [heading, ...lines] : []
 }
 
-function failureCause(message: string): string {
+export function failureCause(message: string): string {
   if (message.startsWith(FOLLOW_ON)) {
     return FOLLOW_ON
   }
