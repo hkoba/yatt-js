@@ -3,13 +3,22 @@
 # In this file, it is empty.
 
 # Rest of this file is series of tests.
+TITLE: toplevel template
+ONLY: perl
+TAG: pi
+IN:
+ <h2>Hello <?perl= 'world!'?></h2>
+OUT:
+ <h2>Hello world!</h2>
+
 TITLE: syntax error
+ONLY: perl
 FILE: synerr.html
 IN:
- <!yatt:bar>
- <!yatt:widget bar>bar
- <!yatt:widget baz>baz
-ERROR: ^Unknown declarator \(<!yatt:bar >\)
+ <!perl:bar>
+ <!perl:widget bar>bar
+ <!perl:widget baz>baz
+ERROR: ^Unknown declarator \(<!perl:bar >\)
 
 
 FILE: nodecl.html
@@ -20,15 +29,14 @@ IN: <yatt:nodecl/>
 OUT: foo bar baz
 
 TITLE: one template, bodyless, with entities.
+ONLY: perl
 IN:
  <!yatt:args x y>
  <yatt:hello x y/>world!
  
- <!yatt:entity mul x y>
- return x * y;
  <!yatt:widget hello x y>
  <h2>Hello</h2>
- &yatt:x; x &yatt:y; = &yatt:mul(:x,:y);
+ &perl:x; x &perl:y; = <?perl= $x * $y?>
 PARAM[
 - 3
 - 8
@@ -39,6 +47,7 @@ OUT:
  world!
 
 TITLE: one template, with body
+ONLY: perl
 IN:
  <!yatt:args x y>
  <yatt:hello x y>world!</yatt:hello>
@@ -49,9 +58,7 @@ IN:
   --
  >
  <h2>Hello <yatt:body/></h2>
- &yatt:x; x &yatt:y; = &yatt:mul(:x,:y);
- <!yatt:entity mul x y>
- return x * y;
+ &perl:x; x &perl:y; = <?perl= $x * $y?>
 PARAM[
 - 8
 - 3
@@ -131,11 +138,21 @@ OUT:
    </head>
  <body>
    <h2>foobar</h2>
+ Hello world!
+ </body>
+ </html>
+# XXX: 改行に不満あり
+OUT[js]:
+ <html>
+   <head>
+     <title>foobar</title>
+   </head>
+ <body>
+   <h2>foobar</h2>
    Hello world!
  
  </body>
  </html>
-# XXX: 改行に不満あり
 
 TITLE: required arg !
 IN:
@@ -321,8 +338,9 @@ OUT:
  
 
 TITLE: entvar:list
+ONLY: perl
 IN:
- <yatt:foo x="3,4,5,6, 'seven'"/>
+ <yatt:foo x="3 .. 6, 'seven'"/>
  <!yatt:widget foo x=list>
  <h2>&yatt:x[0];-&yatt:x[2];-&yatt:x[4];</h2>
 OUT:
@@ -451,9 +469,15 @@ IN:
  &yatt:x;
 ERROR: Unknown arg 'y'
 
+TITLE: Unknown variable: html
+ONLY: perl
+IN:
+ <!yatt:args x=html>
+ <?perl= $x ?>
+ERROR: Global symbol "\$x" requires explicit package name (\(did you forget[^\)]+\) )?at \S+ line 2[\.,]
 
 
-TITLE: valueless bool arg -> true
+TITLE: valueless bool arg
 IN:
  <yatt:foo x/>
  <!yatt:widget foo x=bool>
@@ -465,7 +489,7 @@ OUT[js]:
  true
  
 
-TITLE: valueless flag arg -> true
+TITLE: valueless flag arg
 IN:
  <yatt:foo x/>
  <!yatt:widget foo x=flag>
@@ -476,7 +500,6 @@ OUT:
 OUT[js]:
  true
  
-
 
 TITLE: valueless value for value => error.
 TODO[js]: 値なし引数のエラー検出
@@ -689,13 +712,6 @@ IN:
  <h2>bar: &yatt:xa;</h2>
  &yatt:xb;
 
-FILE: base_loop.yatt
-SKIP[js]: 自己参照の base を検出できず、無限ループでメモリを使い果たす（本来は TODO）
-IN:
- <!yatt:base file="base_loop.yatt">
- This should raise error
-ERROR: <!yatt:base> points to itself!
-
 
 TITLE: base "base1.yatt"
 IN:
@@ -715,6 +731,14 @@ OUT:
  quux
  
 
+TITLE: base option typo error
+TODO[js]: <!yatt:base> の未知のオプションのエラーメッセージ
+IN:
+ <!yatt:base fille="base1.yatt">
+ERROR: Unknown base option: fille
+ 
+
+
 TITLE: [GH #167] Too many arguments error
 IN:
  <yatt:foo "xxx" 'yyy'   "zzz"/>
@@ -733,6 +757,19 @@ IN:
 ERROR: Invalid text expression for variable 'mycode': print \$CON 'bar'
 
 
+TITLE: suppressed implicit default part
+ONLY: perl
+IN:
+ |
+ FOO
+ |
+ <!yatt:widget bar>
+ BAR
+ <!yatt:args>
+ BAZ <?perl= __LINE__?>
+OUT:
+ BAZ 7
+
 
 TITLE: [delegate] can be written as "delegate" too
 TODO[js]: 引数の型を "delegate" と文字列で書く表記
@@ -748,14 +785,178 @@ OUT:
  
 
 
+TITLE: delegate var can't be called in entity form (GH-304)
+TODO[js]: delegate 変数を entity として呼んだときのエラー（GH-304）
+IN:
+ <yatt:bar x=3/>
+ <!yatt:widget foo x>
+ <h2>foo &yatt:x;</h2>
+ <!yatt:widget bar foo=[delegate]>
+ &yatt:foo();
+ERROR: delegate variable 'foo' can't be called as an entity. Use <yatt:foo/>
+
+
+TITLE: code arg with args, called by positional args in element form (GH-296)
+TODO[js]: [code x y] 型の引数（GH-296）
+IN:
+ <yatt:foo><:yatt:row>[&yatt:x;|&yatt:y;]</:yatt:row></yatt:foo>
+ 
+ <!yatt:widget foo row=[code x y]>
+ <yatt:row 1 2/>
+OUT:
+ [1|2]
+ 
+
+TITLE: code arg with args, called by positional args in entity form (GH-296)
+TODO[js]: [code x y] 型の引数（GH-296）
+IN:
+ <yatt:foo><:yatt:row>[&yatt:x;|&yatt:y;]</:yatt:row></yatt:foo>
+ 
+ <!yatt:widget foo row=[code x y]>
+ &yatt:row(1,2);
+OUT:
+ [1|2]
+ 
+
+TITLE: code arg with args, called by named args (GH-296)
+TODO[js]: [code x y] 型の引数（GH-296）
+IN:
+ <yatt:foo><:yatt:row>[&yatt:x;|&yatt:y;]</:yatt:row></yatt:foo>
+ 
+ <!yatt:widget foo row=[code x y]>
+ <yatt:row y=2 x=1/><yatt:row x=3/>
+OUT:
+ [1|2][3|]
+ 
+
+TITLE: body=[code x] called by positional arg (GH-296)
+TODO[js]: [code x y] 型の引数（GH-296）
+IN:
+ <yatt:foo>(&yatt:x;)</yatt:foo>
+ 
+ <!yatt:widget foo body=[code x]>
+ <yatt:body "A"/>&yatt:body(B);
+OUT:
+ (A)(B)
+ 
+
+TITLE: type name of [code x] is not an argument (GH-296)
+TODO[js]: [code x y] 型の引数（GH-296）
+IN:
+ <yatt:foo><:yatt:row>[&yatt:code;]</:yatt:row></yatt:foo>
+ 
+ <!yatt:widget foo row=[code x]>
+ <yatt:row x=1/>
+ERROR: No such variable 'code'
+
+
+TITLE: x:type in argument declaration is an error (GH-296)
+TODO[js]: 引数宣言の x:type をエラーにする（GH-296）
+IN:
+ <!yatt:widget foo x:value>
+ERROR: Invalid argument spec: x:value
+
+
+TITLE: x:type in [code ...] is an error (GH-296)
+TODO[js]: 引数宣言の x:type をエラーにする（GH-296）
+IN:
+ <yatt:foo/>
+ <!yatt:widget foo row=[code x:value]>
+ERROR: Invalid argument spec: x:value
+
+
+TITLE: too many positional args for [code x y] (GH-296)
+TODO[js]: [code] 型への位置引数の数の検査（GH-296）
+IN:
+ <yatt:foo><:yatt:row>[&yatt:x;|&yatt:y;]</:yatt:row></yatt:foo>
+ 
+ <!yatt:widget foo row=[code x y]>
+ <yatt:row 1 2 3/>
+ERROR: Too many arguments for widget <yatt:row>
+
+
+TITLE: positional arg for argless [code] (GH-296)
+TODO[js]: [code] 型への位置引数の数の検査（GH-296）
+IN:
+ <yatt:foo><:yatt:row>R</:yatt:row></yatt:foo>
+ 
+ <!yatt:widget foo row=[code]>
+ <yatt:row 1/>
+ERROR: Too many arguments for widget <yatt:row>
+
+
+# Items below are added when the test is shared with yatt-js.
+# They are at the end, so that numbering of files (f%d.yatt) above is kept.
+
+TITLE: syntax error (yatt namespace)
+FILE: synerr_yatt.html
+IN:
+ <!yatt:bar>
+ <!yatt:widget bar>bar
+ <!yatt:widget baz>baz
+ERROR: ^Unknown declarator \(<!yatt:bar >\)
+
+TITLE: entvar:list (without range operator)
+IN:
+ <yatt:foo x="3,4,5,6, 'seven'"/>
+ <!yatt:widget foo x=list>
+ <h2>&yatt:x[0];-&yatt:x[2];-&yatt:x[4];</h2>
+OUT:
+ <h2>3-5-seven</h2>
+ 
+
+TITLE: one template, bodyless, with entities (entity in js)
+ONLY: js
+IN:
+ <!yatt:args x y>
+ <yatt:hello x y/>world!
+ 
+ <!yatt:entity mul x y>
+ return x * y;
+ <!yatt:widget hello x y>
+ <h2>Hello</h2>
+ &yatt:x; x &yatt:y; = &yatt:mul(:x,:y);
+PARAM[
+- 3
+- 8
+]
+OUT:
+ <h2>Hello</h2>
+ 3 x 8 = 24
+ world!
+
+TITLE: one template, with body (entity in js)
+ONLY: js
+IN:
+ <!yatt:args x y>
+ <yatt:hello x y>world!</yatt:hello>
+ 
+ <!yatt:widget hello x y
+  --
+   You can write comments here.
+  --
+ >
+ <h2>Hello <yatt:body/></h2>
+ &yatt:x; x &yatt:y; = &yatt:mul(:x,:y);
+ <!yatt:entity mul x y>
+ return x * y;
+PARAM[
+- 8
+- 3
+]
+OUT:
+ <h2>Hello world!</h2>
+ 8 x 3 = 24
+ 
+
 TITLE: putargs: duplicate argument between named and positional
 IN:
  <yatt:foo x=3 "str"/>
  
  <!yatt:widget foo x y>
  <h2>&yatt:x;&yatt:y;</h2>
-ERROR: Duplicate argument: x
-
+ERROR: Duplicate arg 'x'
+ERROR[js]: Duplicate argument: x
 
 TITLE: putargs: spread(:::) in argument value is rejected
 IN:
@@ -763,8 +964,8 @@ IN:
  
  <!yatt:widget foo x>
  <h2>&yatt:x;</h2>
-ERROR: spread\(:::\) is useless here
-
+ERROR: argument ':::y' requires value expression like '=\.\.\.'
+ERROR[js]: spread\(:::\) is useless here
 
 TITLE: putargs: passing unknown variable by name raises error
 IN:
@@ -772,10 +973,11 @@ IN:
  
  <!yatt:widget foo x>
  <h2>&yatt:x;</h2>
-ERROR: No such variable x
-
+ERROR: argument 'x' requires value expression like '=\.\.\.'
+ERROR[js]: No such variable x
 
 TITLE: putargs: nest as argument value is not implemented (yet)
+TODO[perl]: nest を引数値に渡すと内部エラー（Unknown node type）になる
 IN:
  <yatt:foo ["a" "b"]/>
  
@@ -783,13 +985,24 @@ IN:
  <h2>&yatt:x;</h2>
 ERROR: Not implemented yet
 
-
-TITLE: putargs: bare boolean flag means true
+TITLE: putargs: bare boolean flag
 IN:
  <yatt:foo flag/>
  
  <!yatt:widget foo flag=boolean>
  <h2>&yatt:flag;</h2>
 OUT:
+ <h2>1</h2>
+ 
+OUT[js]:
  <h2>true</h2>
  
+
+TITLE: base loop
+FILE: base_loop.yatt
+TODO: <!yatt:base> の自己参照を検出できない
+SKIP[js]: 自己参照の base を検出できず、無限ループでメモリを使い果たす（本来は TODO）
+IN:
+ <!yatt:base file="base_loop.yatt">
+ This should raise error
+ERROR: <!yatt:base> points to itself!
