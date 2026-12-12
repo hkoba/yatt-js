@@ -1,0 +1,290 @@
+# -*- coding: utf-8 -*-
+
+TITLE: ifonly, nameless
+IN:
+ <!yatt:args x>
+ <yatt:if "&yatt:x; >= 2">
+ <h2>Hello</h2>
+ </yatt:if>world!
+PARAM[
+- 1
+]
+OUT:
+ world!
+
+TODO[js]: <yatt:if ...> や <:yatt:else/> の直後の改行が出力に残る
+PARAM[
+- 2
+]
+OUT:
+ <h2>Hello</h2>
+ world!
+
+TITLE: ifonly, if=
+IN:
+ <!yatt:args x>
+ <yatt:if if="&yatt:x; >= 2">
+ <h2>Hello</h2>
+ </yatt:if>world!
+PARAM[
+- 1
+]
+OUT:
+ world!
+
+TODO[js]: <yatt:if ...> や <:yatt:else/> の直後の改行が出力に残る
+PARAM[
+- 2
+]
+OUT:
+ <h2>Hello</h2>
+ world!
+
+
+TITLE: if else
+TODO[js]: <yatt:if ...> や <:yatt:else/> の直後の改行が出力に残る
+IN:
+ <!yatt:args x>
+ <h2>Hello</h2>
+ <yatt:if "&yatt:x; >= 2">
+ world!
+ <:yatt:else/>
+ space!
+ </yatt:if>
+PARAM[
+- 1
+]
+OUT:
+ <h2>Hello</h2>
+ space!
+ 
+
+TODO[js]: <yatt:if ...> や <:yatt:else/> の直後の改行が出力に残る
+PARAM[
+- 2
+]
+OUT:
+ <h2>Hello</h2>
+ world!
+ 
+
+TITLE: if elsif else
+ONLY: perl
+IN:
+ <!yatt:args x>
+ <h2>Hello</h2>
+ <yatt:if "not defined &yatt:x;">
+ space!
+ <:yatt:else if="&yatt:x; >= 2"/>
+ world!
+ <:yatt:else/>
+ decades!
+ </yatt:if>
+OUT:
+ <h2>Hello</h2>
+ space!
+ 
+
+ONLY: perl
+PARAM[
+- 1
+]
+OUT:
+ <h2>Hello</h2>
+ decades!
+ 
+
+ONLY: perl
+PARAM[
+- 2
+]
+OUT:
+ <h2>Hello</h2>
+ world!
+ 
+
+TITLE: if elsif else, inline style.
+ONLY: perl
+IN:
+ <!yatt:args x>
+ <h2>Hello</h2>
+ <yatt:if "not defined &yatt:x;">space!
+ <:yatt:else if="&yatt:x; >= 2"/>world!
+ <:yatt:else/>decades!
+ </yatt:if>
+OUT:
+ <h2>Hello</h2>
+ space!
+ 
+
+ONLY: perl
+PARAM[
+- 1
+]
+OUT:
+ <h2>Hello</h2>
+ decades!
+ 
+
+ONLY: perl
+PARAM[
+- 2
+]
+OUT:
+ <h2>Hello</h2>
+ world!
+ 
+
+TITLE: if 0 correctly hides body
+IN:
+ You should see empty line:
+ <yatt:if "0">
+  But it is not!
+ </yatt:if>
+OUT:
+ You should see empty line:
+ 
+
+TITLE: yatt:if if="0" correctly hides body too.
+IN:
+ You should see empty line:
+ <yatt:if if="0">
+  But it is not!
+ </yatt:if>
+OUT:
+ You should see empty line:
+ 
+
+TITLE: Each arm of yatt:if should create separate scope for yatt:my
+TODO[js]: <yatt:if> の各分岐で <yatt:my> のスコープが分かれていない
+IN:
+ <!yatt:args foo bar baz>
+ <yatt:if "&yatt:foo;">
+   <yatt:my x="foo"/>
+   <yatt:test x/>
+ <:yatt:else if="&yatt:bar;"/>
+   <yatt:my x="bar"/>
+   <yatt:test x/>
+ <:yatt:else if="&yatt:baz;"/>
+   <yatt:my x="baz"/>
+   <yatt:test x/>
+ <:yatt:else/>
+ NONE
+ </yatt:if>
+ 
+ <!yatt:widget test x>
+ &yatt:x;
+OUT:
+ NONE
+ 
+
+TITLE: wrong else if should raise error
+TODO[js]: <:yatt:else if "..."> の = 忘れの検出（macro_if が NIMPL）
+IN:
+ <yatt:my foo = 2 />
+ <yatt:if "&yatt:foo; == 1">
+ foo is 1.
+ <:yatt:else if "&yatt:foo; == 2" />
+ foo is 2.
+ </yatt:if>
+ERROR: You may forgot '=' between if and "&yatt:foo; == 2"
+
+
+TITLE: wrong option should raise error
+TODO[js]: エラーの文面が違う（Unknown option for <yatt:elsif>: elsif）
+IN:
+ <yatt:my bar = 2 />
+ <yatt:if "&yatt:bar; == 1">
+ bar is 1.
+ <:yatt:elsif "&yatt:foo; == 2" />
+ bar is 2.
+ </yatt:if>
+ERROR: Unknown option for <yatt:if>: elsif
+
+
+TITLE: code var is not for if condition
+TODO[js]: code 型の変数を条件に書いたときのエラー検出（実行時に別のエラーで落ちる）
+IN:
+ <!yatt:widget foo body=[code]>
+ <yatt:if "&yatt:body();">yes</yatt:if>
+ERROR: Syntax error, not allowed here:
+
+
+TITLE: code var is not for else if condition
+TODO[js]: code 型の変数を条件に書いたときのエラー検出（実行時に別のエラーで落ちる）
+IN:
+ <!yatt:widget foo body=[code]>
+ <yatt:if "0">no
+ <:yatt:else if="&yatt:body();"/>
+ yes</yatt:if>
+ERROR: Syntax error, not allowed here:
+
+# Language neutral variants of the items with ONLY: perl above.
+# &yatt:defined(...); is the portable way to test definedness.
+
+TITLE: if elsif else (with &yatt:defined)
+TODO[js]: entity defined が未実装 (#17)
+IN:
+ <!yatt:args x>
+ <h2>Hello</h2>
+ <yatt:if "!&yatt:defined(:x);">
+ space!
+ <:yatt:else if="&yatt:x; >= 2"/>
+ world!
+ <:yatt:else/>
+ decades!
+ </yatt:if>
+OUT:
+ <h2>Hello</h2>
+ space!
+ 
+
+TODO[js]: entity defined が未実装 (#17)
+PARAM[
+- 1
+]
+OUT:
+ <h2>Hello</h2>
+ decades!
+ 
+
+TODO[js]: entity defined が未実装 (#17)
+PARAM[
+- 2
+]
+OUT:
+ <h2>Hello</h2>
+ world!
+ 
+
+TITLE: if elsif else, inline style. (with &yatt:defined)
+TODO[js]: entity defined が未実装 (#17)
+IN:
+ <!yatt:args x>
+ <h2>Hello</h2>
+ <yatt:if "!&yatt:defined(:x);">space!
+ <:yatt:else if="&yatt:x; >= 2"/>world!
+ <:yatt:else/>decades!
+ </yatt:if>
+OUT:
+ <h2>Hello</h2>
+ space!
+ 
+
+TODO[js]: entity defined が未実装 (#17)
+PARAM[
+- 1
+]
+OUT:
+ <h2>Hello</h2>
+ decades!
+ 
+
+TODO[js]: entity defined が未実装 (#17)
+PARAM[
+- 2
+]
+OUT:
+ <h2>Hello</h2>
+ world!
+ 
