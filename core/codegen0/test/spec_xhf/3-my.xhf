@@ -1,0 +1,573 @@
+# -*- coding: utf-8 -*-
+encoding: utf8
+
+TITLE: my varonly
+TODO[js]: この形の <yatt:my>（macro_my が NIMPL）
+IN:
+ <yatt:my x y z/>
+ &yatt:x; &yatt:y; &yatt:z;
+OUT:
+   
+
+
+TITLE: my text
+TODO[js]: <yatt:my .../> の直後の改行が出力に残る
+IN:
+ <yatt:my x="foo" y='bar' z="baz"/>
+ &yatt:x; &yatt:y; &yatt:z;
+OUT:
+ foo bar baz
+
+TITLE: my scalar/list
+ONLY: perl
+IN:
+ <yatt:my x:scalar=3 y:list='(&yatt:x;) x &yatt:x;'/>
+ &yatt:x; &yatt:y[0]; &yatt:y[1]; &yatt:y[2];
+OUT:
+ 3 3 3 3
+
+TITLE: my body html
+TODO[js]: この形の <yatt:my>（macro_my が NIMPL）
+IN:
+ <yatt:my x="foo" y>
+   <h2>&yatt:x;</h2>
+ </yatt:my>
+ &yatt:y;
+OUT:
+ 
+   <h2>foo</h2>
+ 
+
+TITLE: my body html with widget invocation
+TODO[js]: この形の <yatt:my>（macro_my が NIMPL）
+IN:
+ <yatt:my tmp>[<yatt:foo x="3" />]</yatt:my>
+ (&yatt:tmp;)
+ 
+ <!yatt:widget foo x>
+ <h2>&yatt:x;</h2>
+OUT:
+ ([<h2>3</h2>
+ ])
+
+TITLE: my body code
+TODO[js]: この形の <yatt:my>（macro_my が NIMPL）
+IN:
+ <yatt:my x="foo" y:code>
+   <h2>&yatt:x;</h2>
+ </yatt:my>
+ &yatt:y();
+OUT:
+ 
+   <h2>foo</h2>
+ 
+
+
+TITLE: my att-elem
+TODO[js]: この形の <yatt:my>（macro_my が NIMPL）
+IN:
+ <yatt:my foo>
+ <:yatt:x:html ><h2>&yatt:foo;</h2></:yatt:x:html>
+ <b>foo</b>
+ <:yatt:y:html /><h3>&yatt:foo;</h3>
+ </yatt:my>
+ &yatt:x;
+ &yatt:y;
+OUT:
+ <h2>
+ <b>foo</b>
+ </h2>
+ <h3>
+ <b>foo</b>
+ </h3>
+ 
+
+TITLE: block my
+TODO[js]: <yatt:block> が未実装
+IN:
+ <yatt:block><yatt:my x="foo"/>
+   &yatt:x;
+ </yatt:block>
+ <yatt:block><yatt:my x="bar"/>
+   &yatt:x;
+ </yatt:block>
+OUT:
+   foo
+   bar
+ 
+
+TITLE: block var=val
+TODO[js]: <yatt:block> が未実装
+IN:
+ <yatt:block x="foo" y="bar">
+   &yatt:x;-&yatt:y;
+ </yatt:block>
+ <yatt:block x="bar" y="baz">
+   &yatt:x;-&yatt:y;
+ </yatt:block>
+OUT:
+ 
+   foo-bar
+ 
+   bar-baz
+ 
+
+TITLE: block my error
+TODO[js]: <yatt:block> が未実装
+IN:
+ <yatt:block><yatt:my x="foo"/>
+   &yatt:x;
+ </yatt:block>
+ &yatt:x;
+ERROR: No such variable 'x'
+
+
+TITLE: my body source and code
+TODO[js]: この形の <yatt:my>（macro_my が NIMPL）
+IN:
+ <!yatt:args x y>
+ <yatt:my [code:code src:source]>
+   <h2>&yatt:x;</h2>
+   &yatt:y;
+ </yatt:my>
+ <pre>
+ &yatt:src;
+ </pre>
+ &yatt:code();
+PARAM[
+- foo
+- bar
+]
+OUT:
+ <pre>
+   &lt;h2&gt;&amp;yatt:x;&lt;/h2&gt;
+   &amp;yatt:y;
+ </pre>
+ 
+   <h2>foo</h2>
+   bar
+ 
+
+TITLE: Conflict detection
+TODO[js]: この形の <yatt:my>（macro_my が NIMPL）
+IN:
+ <!yatt:args x y>
+ <yatt:my x/>
+ERROR: Conflicting variable 'x' \(previously defined at line 1\)
+
+
+FILE: otherfile.yatt
+IN:
+ <yatt:my x="foo"/>
+ &yatt:x;
+
+TITLE: Scope isolation.
+TODO[js]: <yatt:my .../> の直後の改行が出力に残る
+IN:
+ <yatt:my x="bar"/>
+ <yatt:otherfile/>
+ &yatt:x;
+OUT:
+ foo
+ bar
+
+
+TITLE: Wide char in my code
+ONLY: perl
+IN:
+ <yatt:my x>
+   <yatt:foreach my=c list='"\x{6f22}", "\x{5b57}"'>
+     &yatt:c;
+   </yatt:foreach>
+ </yatt:my>
+ &yatt:x;
+OUT:
+ 
+       漢
+     字
+ 
+ 
+
+TITLE: destructuring bind and spread operator
+ONLY: perl
+IN:
+ <yatt:my [x y :::z]="1..8" />
+ x=&yatt:x;
+ y=&yatt:y;
+ z=&yatt:z;
+OUT:
+ x=1
+ y=2
+ z=[
+   3,
+   4,
+   5,
+   6,
+   7,
+   8
+ ]
+ 
+
+
+TITLE: rvalue (list expression) of destructuring bind
+TODO[js]: この形の <yatt:my>（macro_my が NIMPL）
+IN:
+ <yatt:my [x y :::z]="&yatt:default(1);, &yatt:default(2);" />
+ x=&yatt:x;
+ y=&yatt:y;
+ z=&yatt:z;
+OUT:
+ x=1
+ y=2
+ z=[]
+ 
+
+
+
+TITLE: [GH #181] initial value of my
+ONLY: perl
+IN:
+ <yatt:my idx1="0" /><?perl= defined $idx1?>
+ <yatt:my idx2=0 /><?perl= defined $idx2?>
+ <yatt:my idx3:value="0" /><?perl= defined $idx3?>
+ <yatt:my idx4:value=0 /><?perl= defined $idx4?>
+OUT:
+ 1
+ 1
+ 1
+ 1
+
+
+TITLE: Garbage before CLO should be correctly reported
+TODO[js]: エラーの文面が違う（Garbage before CLO(>) at FILE line N column N）
+IN:
+ <yatt:my [chng ::key]="1..3";/>
+ERROR: Garbage before CLO\(>\) for: <yatt:my, rest: ';/>'
+
+
+TITLE: my body html captures &yatt:body(); (GH-293)
+TODO[js]: 本文の後ろの <!yatt:args> が Duplicate widget declaration になる
+IN:
+ <yatt:foo>[<b>&yatt:v;</b>]</yatt:foo>
+ 
+ <!yatt:args v="?a<b">
+ <!yatt:widget foo body=[code]>
+ <yatt:my tmp>(&yatt:body();)</yatt:my>
+ {&yatt:tmp;}
+OUT:
+ {([<b>a&lt;b</b>])}
+ 
+
+
+TITLE: my body html captures <yatt:body/> (GH-293)
+TODO[js]: 本文の後ろの <!yatt:args> が Duplicate widget declaration になる
+IN:
+ <yatt:foo>[<b>&yatt:v;</b>]</yatt:foo>
+ 
+ <!yatt:args v="?a<b">
+ <!yatt:widget foo body=[code]>
+ <yatt:my tmp>(<yatt:body/>)</yatt:my>
+ {&yatt:tmp;}
+OUT:
+ {([<b>a&lt;b</b>])}
+ 
+
+
+TITLE: my body html captures code arg with args (GH-293)
+TODO[js]: <:yatt:x> 形式の引数（putargs が NIMPL）
+IN:
+ <yatt:foo><:yatt:row>[&yatt:x;]</:yatt:row></yatt:foo>
+ 
+ <!yatt:widget foo row=[code x]>
+ <yatt:my tmp>(<yatt:row x=3/><yatt:row x=4/>)</yatt:my>
+ {&yatt:tmp;}
+OUT:
+ {([3][4])}
+ 
+
+
+TITLE: my body html captures body passed through (GH-293)
+TODO[js]: 本文の後ろの <!yatt:args> が Duplicate widget declaration になる
+IN:
+ <yatt:foo>[&yatt:v;]</yatt:foo>
+ 
+ <!yatt:args v="?outer">
+ <!yatt:widget foo body=[code]>
+ <yatt:bar body/>
+ <!yatt:widget bar body=[code]>
+ <yatt:my tmp>(&yatt:body();)</yatt:my>
+ {&yatt:tmp;}
+OUT:
+ {([outer])}
+ 
+ 
+
+
+TITLE: my body html captures my:code var (GH-293)
+TODO[js]: この形の <yatt:my>（macro_my が NIMPL）
+IN:
+ <yatt:my c:code>[c]</yatt:my>
+ <yatt:my tmp>(&yatt:c();)</yatt:my>
+ {&yatt:tmp;}
+OUT:
+ {([c])}
+
+
+TITLE: my text captures body and escapes it on output (GH-293)
+TODO[js]: 値に &yatt:body(); を書いた <yatt:my>（実行時に undefined の replace で落ちる）
+IN:
+ <yatt:foo><b>x</b></yatt:foo>
+ 
+ <!yatt:widget foo body=[code]>
+ <yatt:my tmp="&yatt:body();"/>
+ {&yatt:tmp;}
+OUT:
+ {&lt;b&gt;x&lt;/b&gt;}
+ 
+
+TITLE: my html nesting
+TODO[js]: この形の <yatt:my>（macro_my が NIMPL）
+IN: <yatt:my a><yatt:my b><b>x</b></yatt:my><h2>[&yatt:b;]</h2></yatt:my>{&yatt:a;}
+OUT: {<h2>[<b>x</b>]</h2>}
+
+TITLE: my html nesting var scope
+TODO[js]: この形の <yatt:my>（macro_my が NIMPL）
+IN:
+ <yatt:my x>
+   <yatt:my a=3 y>
+     foo
+   </yatt:my>
+   &yatt:y;
+ </yatt:my>
+ &yatt:x;
+ &yatt:a;
+ERROR: No such variable 'a'
+
+
+TITLE: my html var scope
+TODO[js]: この形の <yatt:my>（macro_my が NIMPL）
+IN: <yatt:my a>&yatt:a;</yatt:my>
+ERROR: No such variable 'a'
+
+
+TITLE: my code var scope
+TODO[js]: この形の <yatt:my>（macro_my が NIMPL）
+IN: <yatt:my c:code>&yatt:c();</yatt:my>
+ERROR: No such entity in namespace
+
+TITLE: my code body var scope
+TODO[js]: この形の <yatt:my>（macro_my が NIMPL）
+IN:
+ <yatt:my c:code><yatt:my inner>x</yatt:my>[&yatt:inner;]</yatt:my>
+ &yatt:inner;
+ERROR: No such variable 'inner'
+
+
+TITLE: element is not allowed in scalar my
+TODO[js]: この形の <yatt:my>（macro_my が NIMPL）
+IN:
+ <yatt:my x:scalar><yatt:foo/></yatt:my>&yatt:x;
+ <!yatt:widget foo>
+ foo
+ERROR: Element <yatt:foo> is not allowed in expression
+
+TITLE: element is not allowed in list my
+TODO[js]: この形の <yatt:my>（macro_my が NIMPL）
+IN:
+ <yatt:my x:list><yatt:foo/></yatt:my>&yatt:x;
+ <!yatt:widget foo>
+ foo
+ERROR: Element <yatt:foo> is not allowed in expression
+
+TITLE: pi is not allowed in scalar my
+ONLY: perl
+IN: <yatt:my x:scalar><?perl= 1+1 ?></yatt:my>&yatt:x;
+ERROR: <\?perl \?> is not allowed in expression
+
+
+TITLE: my bareword refers to variable, let* (GH-318)
+TODO[js]: 値が bareword や型付きの <yatt:my> の生成コードが不正（const x;）
+IN:
+ <!yatt:args foo>
+ <yatt:my x=foo y=x />
+ &yatt:x; &yatt:y;
+PARAM[
+- a<b
+]
+OUT:
+ a&lt;b a&lt;b
+
+TITLE: my bareword of unknown variable is an error (GH-318)
+TODO[js]: bareword の <yatt:my> のエラー検出（生成コードが const x; になる）
+IN:
+ <yatt:my a="1"
+    x=foo/>
+ERROR: ^No such variable 'foo' for <yatt:my x=foo>\. \(If you meant a string, quote it like x="foo"\) at file \S+ line 2
+
+TITLE: my bareword inherits html type / explicit text is escaped on output (GH-318)
+TODO[js]: この形の <yatt:my>（macro_my が NIMPL）
+IN:
+ <yatt:my h><b>x</b></yatt:my>
+ <yatt:my g=h t:text=h/>
+ &yatt:g; &yatt:t;
+OUT:
+ <b>x</b> &lt;b&gt;x&lt;/b&gt;
+
+TITLE: my bareword with explicit html type escapes text variable (GH-318)
+TODO[js]: 値が bareword や型付きの <yatt:my> の生成コードが不正（const x;）
+IN:
+ <!yatt:args foo>
+ <yatt:my h:html=foo/>
+ &yatt:h;
+PARAM[
+- a<b
+]
+OUT:
+ a&lt;b
+
+TITLE: my bareword inherits list and code type (GH-318)
+ONLY: perl
+IN:
+ <yatt:my l:list="1..3" c:code>[c]</yatt:my>
+ <yatt:my m=l d=c/>
+ &yatt:m[1]; &yatt:d();
+OUT:
+ 2 [c]
+
+TITLE: my bareword inherits code type with arguments (GH-318)
+TODO[js]: <:yatt:x> 形式の引数（putargs が NIMPL）
+IN:
+ <yatt:foo><:yatt:row>[&yatt:x;]</:yatt:row></yatt:foo>
+ 
+ <!yatt:widget foo row=[code x]>
+ <yatt:my r=row/>
+ <yatt:r x=3/>&yatt:r(4);
+OUT:
+ [3][4]
+ 
+
+TITLE: destructuring bind from bareword list variable (GH-318)
+ONLY: perl
+IN:
+ <yatt:my l:list="1..4"/>
+ <yatt:my [x y :::z]=l />
+ &yatt:x; &yatt:y; &yatt:z[1];
+OUT:
+ 1 2 4
+
+TITLE: destructuring bind from unknown bareword is an error (GH-318)
+TODO[js]: この形の <yatt:my>（macro_my が NIMPL）
+IN:
+ <yatt:my [x y]=nosuch />
+ERROR: ^No such variable 'nosuch' for <yatt:my \[x y\]=nosuch>
+
+TITLE: block bareword refers to variable, let* (GH-318)
+TODO[js]: <yatt:block> が未実装
+IN:
+ <!yatt:args foo="?F">
+ <yatt:block x=foo y=x>&yatt:y;</yatt:block>
+OUT:
+ F
+
+TITLE: block bareword of unknown variable is an error (GH-318)
+TODO[js]: <yatt:block> が未実装
+IN:
+ <yatt:block x=foo>&yatt:x;</yatt:block>
+ERROR: ^No such variable 'foo' for <yatt:block x=foo>
+
+TITLE: my bareword can not refer to itself (GH-318)
+TODO[js]: bareword の <yatt:my> のエラー検出（生成コードが const x; になる）
+IN:
+ <yatt:my x=x/>
+ERROR: ^No such variable 'x' for <yatt:my x=x>
+
+TITLE: my bareword type mismatch for code (GH-318)
+TODO[js]: bareword の <yatt:my> のエラー検出（生成コードが const x; になる）
+IN:
+ <!yatt:args foo>
+ <yatt:my c:code=foo/>
+ERROR: ^Type mismatch for variable 'c': expected code, but 'foo' is text
+
+TITLE: my number is not a bareword (GH-318)
+TODO[js]: 値が bareword や型付きの <yatt:my> の生成コードが不正（const x;）
+IN:
+ <yatt:my x=0 y=x/>[&yatt:y;]
+OUT:
+ [0]
+
+# Language neutral variants of the items with ONLY: perl above.
+
+TITLE: my scalar/list (without repetition operator)
+TODO[js]: 値が bareword や型付きの <yatt:my> の生成コードが不正（const x;）
+IN:
+ <yatt:my x:scalar=3 y:list='&yatt:x;, &yatt:x;, &yatt:x;'/>
+ &yatt:x; &yatt:y[0]; &yatt:y[1]; &yatt:y[2];
+OUT:
+ 3 3 3 3
+
+TITLE: Wide char in my code (without escape sequence)
+TODO[js]: この形の <yatt:my>（macro_my が NIMPL）
+IN:
+ <yatt:my x>
+   <yatt:foreach my=c list='"漢", "字"'>
+     &yatt:c;
+   </yatt:foreach>
+ </yatt:my>
+ &yatt:x;
+OUT:
+ 
+       漢
+     字
+ 
+ 
+
+TITLE: destructuring bind and spread operator (without range operator)
+TODO[js]: この形の <yatt:my>（macro_my が NIMPL）
+IN:
+ <yatt:my [x y :::z]="1, 2, 3, 4, 5, 6, 7, 8" />
+ x=&yatt:x;
+ y=&yatt:y;
+ z=&yatt:z;
+OUT:
+ x=1
+ y=2
+ z=[
+   3,
+   4,
+   5,
+   6,
+   7,
+   8
+ ]
+ 
+
+TITLE: [GH #181] initial value of my (without <?perl?>)
+TODO[js]: 値が bareword や型付きの <yatt:my> の生成コードが不正（const x;）
+IN:
+ <yatt:my idx1="0" />[&yatt:idx1;]
+ <yatt:my idx2=0 />[&yatt:idx2;]
+ <yatt:my idx3:value="0" />[&yatt:idx3;]
+ <yatt:my idx4:value=0 />[&yatt:idx4;]
+OUT:
+ [0]
+ [0]
+ [0]
+ [0]
+
+TITLE: my bareword inherits list and code type (GH-318, without range operator)
+TODO[js]: この形の <yatt:my>（macro_my が NIMPL）
+IN:
+ <yatt:my l:list="1, 2, 3" c:code>[c]</yatt:my>
+ <yatt:my m=l d=c/>
+ &yatt:m[1]; &yatt:d();
+OUT:
+ 2 [c]
+
+TITLE: destructuring bind from bareword list variable (GH-318, without range operator)
+TODO[js]: この形の <yatt:my>（macro_my が NIMPL）
+IN:
+ <yatt:my l:list="1, 2, 3, 4"/>
+ <yatt:my [x y :::z]=l />
+ &yatt:x; &yatt:y; &yatt:z[1];
+OUT:
+ 1 2 4
