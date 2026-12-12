@@ -223,7 +223,7 @@ ERROR: Syntax error, not allowed here:
 # &yatt:defined(...); is the portable way to test definedness.
 
 TITLE: if elsif else (with &yatt:defined)
-TODO[js]: entity defined が未実装 (#17)
+TODO[js]: <yatt:if ...> や <:yatt:else/> の直後の改行が出力に残る (#16)
 IN:
  <!yatt:args x>
  <h2>Hello</h2>
@@ -239,7 +239,7 @@ OUT:
  space!
  
 
-TODO[js]: entity defined が未実装 (#17)
+TODO[js]: <yatt:if ...> や <:yatt:else/> の直後の改行が出力に残る (#16)
 PARAM[
 - 1
 ]
@@ -248,7 +248,7 @@ OUT:
  decades!
  
 
-TODO[js]: entity defined が未実装 (#17)
+TODO[js]: <yatt:if ...> や <:yatt:else/> の直後の改行が出力に残る (#16)
 PARAM[
 - 2
 ]
@@ -258,7 +258,6 @@ OUT:
  
 
 TITLE: if elsif else, inline style. (with &yatt:defined)
-TODO[js]: entity defined が未実装 (#17)
 IN:
  <!yatt:args x>
  <h2>Hello</h2>
@@ -271,7 +270,6 @@ OUT:
  space!
  
 
-TODO[js]: entity defined が未実装 (#17)
 PARAM[
 - 1
 ]
@@ -280,7 +278,6 @@ OUT:
  decades!
  
 
-TODO[js]: entity defined が未実装 (#17)
 PARAM[
 - 2
 ]
