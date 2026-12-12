@@ -31,6 +31,8 @@ find . -name '*.ts' -perm -u+x -not -path '*/node_modules/*'
 | `core/codegen0/src/codegen0/populator/runner.ts` | populator を生成し実行 | テンプレファイル |
 | `core/codegen0/src/client/bundle.ts` | client(browser) TS の transpile/bundle（esbuild） | `[--outDir=DIR] [--format=iife\|esm] <entry.ts>...` |
 | `core/codegen0/src/xhftest.ts` | `.xhf` spec を流す | `test/spec_xhf/*.xhf` |
+| `core/codegen0/src/xhfsync.ts` | `.xhf` spec を YATT::Lite の正本と同期する | `status` / `import` / `merge` / `annotate`（後述） |
+| `util/xhf/src/source.ts` | `.xhf` を原文のまま item とフィールドに分ける | `.xhf` ファイル |
 | `adapter/gas-clasp/build.ts` | gas-clasp 一括ビルド | （`./pages` を走査） |
 | `adapter/gas-clasp/migrate.ts` | gas-clasp 命名規約 migration | `[--dry-run] [root...]` |
 | `core/lrxml/src/template/{parse,tokenize}.ts` | テンプレの parse / tokenize 確認 | テンプレファイル |
@@ -97,31 +99,39 @@ YATT::Lite の `t/xhf/lite/*.xhf` を正本とし、`test/spec_xhf/` の写し�
 - どの版の正本と同期したかを `test/spec_xhf/UPSTREAM` に1ファイル1行で記録する
   （ファイル名、yatt_lite のコミット、そのコミットでの blob）。
 
-写しが今の基準と食い違っていないかは、js の進捗の行を除いて blob を比べれば分かる。
+同期は `core/codegen0/src/xhfsync.ts` で行う。YATT::Lite の clone の場所は
+`--yatt=DIR` か環境変数 `YATT_LITE_DIR` で渡す。
 
 ```sh
-cd core/codegen0/test/spec_xhf
-f=1-basic.xhf
-grep -vE '^(TODO|SKIP)\[js\]:' $f | git hash-object --stdin   # UPSTREAM の blob と同じはず
+cd core/codegen0
+export YATT_LITE_DIR=~/src/yatt_lite       # YATT::Lite の clone
+
+./src/xhfsync.ts status                    # 写しが基準と食い違っていないか
+./src/xhfsync.ts status --ref=origin/dev   # さらに、そのコミットに新しい版があるか
+./src/xhfsync.ts import origin/dev 3-my.xhf     # 新しいファイルを取り込む
+./src/xhfsync.ts merge origin/dev [FILE...]     # 正本の更新を取り込む
+./src/xhfsync.ts annotate [--fix] 3-my.xhf      # 失敗する item に TODO[js] を付ける
 ```
 
-正本の更新を取り込むときは、基準の blob を共通祖先にして3方向マージする
-（`YATT` は YATT::Lite の clone、`NEW` は取り込みたいコミット）。
+- `status` は、写しから js の進捗のフィールドを除いたものが `UPSTREAM` の blob と同じかを調べる。
+  違っていれば終了コード 1。
+- `import` は正本をそのまま置き、`UPSTREAM` に1行足す。
+- `merge` は item 単位で取り込む。新しい正本をそのまま採り、進捗のフィールドを同じ item に
+  付け直して、`UPSTREAM` を更新する。行単位のマージではないので、`TODO[js]` の隣の行が
+  正本で変わっても衝突しない。
+  - 正本で中身が変わった item は TITLE で対応を取り、「Changed in upstream」に出す。
+    付け直した `TODO[js]`/`SKIP[js]` が今も正しいかを確かめる。
+  - 正本から消えた item の進捗のフィールドは捨て、「Gone from upstream」に出す。
+  - 写しに進捗のフィールド以外の差があると、取り込まずに止まる。その差は先に正本に入れてもらう。
+- `annotate` はテストを流し、`TODO[js]` なしで失敗した item に `TODO[js]: <理由>` を足す。
+  理由は失敗の内容から機械的に作った1行なので、人が書き直す。`TODO[js]` が付いたまま
+  成功する item は一覧に出し、`--fix` を付けたときだけ `TODO[js]` を消す。
+  `import` や `merge` の後に流す。
+  - プロセスごと落ちる item（メモリを使い果たす等）には付けられない。
+    その item には手で `SKIP[js]` を付けてから流し直す。
 
-```sh
-cd core/codegen0/test/spec_xhf
-f=1-basic.xhf
-base=$(awk -v f=$f '$1 == f {print $3}' UPSTREAM)
-git -C $YATT cat-file blob $base > /tmp/$f.base
-git -C $YATT show "${NEW}:t/xhf/lite/$f" > /tmp/$f.new
-git merge-file $f /tmp/$f.base /tmp/$f.new   # 衝突があれば解消する
-```
-
-取り込んだら、`UPSTREAM` の行を新しいコミットと blob
-（`git -C $YATT rev-parse "${NEW}:t/xhf/lite/$f"`）に更新し、
-新しく失敗する item に `TODO[js]` を付ける。
-逆に js 側で恒久的な差を足したいときは、`TODO[js]`/`SKIP[js]` の行を除いたものを
-YATT::Lite に取り込んでもらい、マージ後に `UPSTREAM` を更新する。
+逆に js 側で恒久的な差を足したいときは、`TODO[js]`/`SKIP[js]` を除いたものを
+YATT::Lite に取り込んでもらい、マージ後に `merge` で取り込む。
 
 > 補足: ジェネレータを `.xhf` に対して直接 `xhftest.ts` で流すと、未実装機能を含む item
 > （例: 一部の `<yatt:body/>`）でエラーになることがある。網羅的な合否は `deno test` を正とする。
