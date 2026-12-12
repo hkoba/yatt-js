@@ -167,7 +167,7 @@ export function runtests(files: string[], baseConfig: YattConfig): void {
 }
 
 export function prepareFile(fn: string, baseConfig: YattConfig, results: Results): {
-  testItems: TestItem[], ctx: RunContext
+  testItems: TestItem[], skippedItems: SkippedItem[], ctx: RunContext
 } {
   const {header, sourceCache, testItems, skippedItems} = loadTestItems(fn, {})
 
@@ -185,6 +185,7 @@ export function prepareFile(fn: string, baseConfig: YattConfig, results: Results
 
   return {
     testItems,
+    skippedItems,
     ctx: {$yatt, baseCgen, results, compileFailures: new Map()}
   }
 }

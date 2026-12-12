@@ -4,8 +4,8 @@ import {test} from '@cross/test'
 import {assertEquals, assertThrows} from '@std/assert'
 
 import {
-  stripProgress, mergeUpstream, annotate, parseUpstream, updateUpstream
-} from '../src/xhfsync/model.ts'
+  stripProgress, mergeUpstream, annotate, itemsWithTodo, parseUpstream, updateUpstream
+} from '../src/model.ts'
 
 const BASE = `# header comment
 encoding: utf8
@@ -170,4 +170,9 @@ test('parseUpstream / updateUpstream', async () => {
     updateUpstream(UPSTREAM, {file: '3-my.xhf', commit: 'ccc', blob: 'ddd'}),
     UPSTREAM + '3-my.xhf ccc ddd\n')
   assertThrows(() => parseUpstream('1-basic.xhf aaa\n'), Error, 'Invalid line in UPSTREAM')
+})
+
+test('itemsWithTodo', async () => {
+  assertEquals([...itemsWithTodo(LOCAL, 'js')], [10, 23])
+  assertEquals([...itemsWithTodo(LOCAL, 'perl')], [])
 })

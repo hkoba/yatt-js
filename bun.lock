@@ -35,6 +35,7 @@
       "dependencies": {
         "@yatt/lrxml": "workspace:*",
         "@yatt/xhf": "workspace:*",
+        "@yatt/xhfsync": "workspace:*",
         "esbuild": "^0.24.2",
         "source-map": "0.8.0",
         "typescript": "npm:typescript",
@@ -55,6 +56,13 @@
       },
       "devDependencies": {
         "typescript": "^4.4.2",
+      },
+    },
+    "util/xhfsync": {
+      "name": "@yatt/xhfsync",
+      "version": "0.0.1",
+      "dependencies": {
+        "@yatt/xhf": "workspace:*",
       },
     },
   },
@@ -148,6 +156,8 @@
     "@yatt/lrxml": ["@yatt/lrxml@workspace:core/lrxml"],
 
     "@yatt/xhf": ["@yatt/xhf@workspace:util/xhf"],
+
+    "@yatt/xhfsync": ["@yatt/xhfsync@workspace:util/xhfsync"],
 
     "accepts": ["accepts@1.3.8", "", { "dependencies": { "mime-types": "~2.1.34", "negotiator": "0.6.3" } }, "sha512-PYAthTa2m2VKxuvSD3DPC/Gy+U+sOA1LAuT8mkmRuvw+NACSaeXEQ+NHcVF7rONl6qcaxV3Uuemwawk+7+SJLw=="],
 

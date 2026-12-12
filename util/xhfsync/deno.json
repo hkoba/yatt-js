@@ -1,0 +1,10 @@
+{
+  "name": "@yatt/xhfsync",
+  "version": "0.0.1",
+  "description": "Keeps copies of xhf test files in sync with their upstream, with progress fields like TODO[js] kept",
+  "exports": "./src/index.ts",
+  "imports": {
+    "@cross/test": "jsr:@cross/test@^0.0.9",
+    "@std/assert": "jsr:@std/assert@^0.223.0"
+  }
+}

@@ -4,7 +4,8 @@ import {
   splitItems, joinItems, itemText, type XHF_SourceItem, type XHF_SourceChunk
 } from '@yatt/xhf'
 
-import type {Lang} from '../xhftest_lang.ts'
+// Subscript of the fields, like js of TODO[js].
+export type Lang = string
 
 // The copy of an xhf file is the upstream one plus these fields.
 const PROGRESS_FIELDS = ['TODO', 'SKIP']
@@ -203,6 +204,13 @@ function insertChunks(
   })
   put(item.chunks.length)
   return {...item, chunks}
+}
+
+/** Line numbers of the items which have TODO[lang]. */
+export function itemsWithTodo(src: string, lang: Lang): Set<number> {
+  return new Set(splitItems(src)
+    .filter(item => item.chunks.some(chunk => isField(chunk, `TODO[${lang}]`)))
+    .map(item => item.lineno))
 }
 
 export type Annotation = {
