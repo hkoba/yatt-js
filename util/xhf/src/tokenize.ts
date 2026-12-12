@@ -20,7 +20,7 @@ const re_suffix = "\\[[0-9A-Za-z_\\.\\-/~!]*\\]";
 const cc_sigil  = "[:\\#,\\-=\\[\\]\\{\\}]";
 const cc_tabsp  = "[\\ \\t]";
 
-const re_item = new RegExp(
+export const re_item: RegExp = new RegExp(
   `^(?<name>${cc_name}*(?:${re_suffix})*)`
     + `(?<sigil>${cc_sigil})`
     + `(?:(?<tabsp>${cc_tabsp})|(?<eol>\n|$))`
@@ -29,7 +29,12 @@ const re_item = new RegExp(
 const CLO: {[k: string]: string}       = {']': '[',  '}': '{'}
 const NAMELESS: {[k: string]: boolean} = {']': true, '}': true, '-': true}
 
-type Match = {name: string, sigil: Sigil | '#', tabsp?: string, eol?: string}
+export type Match = {name: string, sigil: Sigil | '#', tabsp?: string, eol?: string}
+
+/** Splits a paragraph into chunks, each of which starts at the beginning of a line. */
+export function splitChunks(para: string): string[] {
+  return para.split(/(?<=\n)(?=[^\ \t])/)
+}
 
 export function* tokenizer(str: string, options?: XHF_Options): Generator<XHF_Token[]> {
   let lineno = 1
@@ -37,7 +42,7 @@ export function* tokenizer(str: string, options?: XHF_Options): Generator<XHF_To
   for (const para of paragraph(str)) {
     ++paraNo;
     const tokens: XHF_Token[] = []
-    for (const item of para[0].split(/(?<=\n)(?=[^\ \t])/)) {
+    for (const item of splitChunks(para[0])) {
       // console.log(lineno, item)
       if (item === "" || /^\#/.test(item)) {
         lineno += count_newlines(item); continue
