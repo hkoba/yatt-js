@@ -14,7 +14,7 @@ import {
   get_template_declaration
 } from '../declaration/index.ts'
 
-import {indent} from '../declaration/context.ts'
+import {indent, type EntFnMeta} from '../declaration/context.ts'
 
 import type {CGenRequestSession} from '../codegen0/context.ts'
 
@@ -130,15 +130,16 @@ async function lookupGenerateWidgetFromDir(
 
 export function find_entity(
   session: BuilderRequestSession, template: TemplateDeclaration, name: string
-): {entity: Entity, template: TemplateDeclaration} | string | undefined {
+): {entity: Entity, template: TemplateDeclaration} | {meta: EntFnMeta} | undefined {
+  // テンプレートの中で定義された entity (<!yatt:entity>) が先。
   if (template.partMap.entity.has(name)) {
     const entity = template.partMap.entity.get(name)!
     return {entity, template}
   }
 
-  const fn = session.entFns[name]
-  if (fn != null) {
-    return name
+  // 自前の property だけを見る (toString などを entity と間違えない)。
+  if (Object.hasOwn(session.entFns, name)) {
+    return {meta: session.entFns[name]}
   }
 }
 

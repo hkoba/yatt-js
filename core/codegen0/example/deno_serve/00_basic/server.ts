@@ -2,7 +2,7 @@
 
 /// <reference lib="deno.ns" />
 
-import {cgenSettings, freshCGenSession, refresh_populator, runtime} from '@yatt/codegen0'
+import {cgenSettings, freshCGenSession, refresh_populator, runtime, entities} from '@yatt/codegen0'
 
 import {parse_long_options} from '@yatt/lrxml'
 
@@ -32,24 +32,31 @@ parse_long_options(args, {target: config})
 
 const baseCgen = cgenSettings('populator', config)
 
+// entity の本体 (実行時に呼ばれる関数)。コンパイラには、その表
+// (baseCgen.entFns) だけを渡す。
+const mockEntities: {[k: string]: () => unknown} = {}
+
 if (config.mockEntityByFile !== "") {
   console.log(`Mocking entities by ${config.mockEntityByFile}`)
   const mock = JSON.parse(readFileSync(config.mockEntityByFile, {encoding: "utf-8"}))
-  baseCgen.entFns = Object.fromEntries(
-    Object.entries(mock).map(([k, v]) => {
-      console.log(`entity ${k} returns ${v}`)
-      return [k, function () {
-        console.log(`mock ${k} is called`);
-        return v
-      }];
-    })
-  )
+  for (const [k, v] of Object.entries(mock)) {
+    console.log(`entity ${k} returns ${v}`)
+    mockEntities[k] = function () {
+      console.log(`mock ${k} is called`);
+      return v
+    }
+    baseCgen.entFns[k] = {
+      target: 'server', takesCON: false, isAsync: false,
+      sourceFile: config.mockEntityByFile
+    }
+  }
 }
 
 const $yatt = {
+  ...entities,
+  ...mockEntities,
   runtime,
   public$: {},
-  ...baseCgen.entFns
 }
 
 if (DEBUG_LEVEL > 0) {

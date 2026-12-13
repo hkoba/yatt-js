@@ -1,0 +1,101 @@
+# entity 関数の js 側の動作。言語をまたぐ item は test/spec_xhf に置く。
+
+TITLE: entity defined in the template
+IN:
+ <h2>&yatt:add(3,8);</h2>
+ &yatt:mul(3,8);
+ <!yatt:entity add x y>
+ return Number(x) + Number(y)
+ <!yatt:entity mul x y>
+ return Number(x) * Number(y)
+OUT:
+ <h2>11</h2>
+ 24
+
+TITLE: entity defined in the template takes CON as the first argument
+IN:
+ [&yatt:kind();]
+ <!yatt:entity kind>
+ return typeof CON.append
+OUT:
+ [function]
+
+TITLE: array and hash literals in arguments
+IN:
+ &yatt:val([a,b]);
+ &yatt:val({k,v,n,[1,2]});
+ &yatt:val({});
+OUT:
+ [&quot;a&quot;,&quot;b&quot;]
+ {&quot;k&quot;:&quot;v&quot;,&quot;n&quot;:[&quot;1&quot;,&quot;2&quot;]}
+ {}
+
+TITLE: odd number of elements in a hash literal
+IN:
+ &yatt:val({k});
+ERROR: ^Odd number of elements in \{\.\.\.\}: 1
+
+TITLE: default is a reserved word of js
+IN:
+ <!yatt:args x y>
+ [&yatt:default(:x,:y,none);]
+PARAM[
+- 
+- 0
+]
+OUT:
+ [0]
+
+TITLE: coalesce takes the empty string
+IN:
+ <!yatt:args x y>
+ [&yatt:coalesce(:x,:y,none);]
+PARAM[
+= #null
+- 
+]
+OUT:
+ []
+
+TITLE: coalesce without a defined value
+IN:
+ <!yatt:args x y>
+ [&yatt:coalesce(:x,:y);]
+OUT:
+ []
+
+TITLE: lexpand of undefined is an empty list
+IN:
+ <!yatt:args x=list>
+ [&yatt:join(-,a,:lexpand(:x),b);]
+OUT:
+ [a-b]
+
+TITLE: lexpand in an array literal
+IN:
+ <!yatt:args x=list>
+ [&yatt:join(/,:lexpand([p,:lexpand(:x),q]));]
+PARAM[
+[
+- 1
+- 2
+]
+]
+OUT:
+ [p/1/2/q]
+
+TITLE: lexpand with too many arguments
+IN:
+ <!yatt:args x=list>
+ &yatt:join(-,:lexpand(:x,:x));
+ERROR: ^lexpand\(\) takes exactly 1 argument, got 2
+
+TITLE: unknown entity
+IN:
+ &yatt:nosuch(1);
+ERROR: ^No such entity: nosuch
+
+TITLE: property of Object is not an entity
+IN:
+ &yatt:toString();
+ERROR: ^No such entity: toString

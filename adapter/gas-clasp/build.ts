@@ -30,6 +30,13 @@ async function build(rootDir: string, templateDir: string, config: cgen.YattConf
       `${rootDir}/_yatt.runtime.ts`
     )
 
+    // 組み込み entity 関数。生成コードは $yatt.NAME(...) で呼ぶ。
+    copyIntoNamespaceIfMissing(
+      "$yatt",
+      `${cgen.path.srcDir}/yatt/entities.ts`,
+      `${rootDir}/_yatt.entities.ts`
+    )
+
     copyFilesIfMissing(`${srcDir}/runtime`, '**/*.ts', rootDir, true);
   }
 

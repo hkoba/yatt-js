@@ -22,7 +22,7 @@ Populator,
 import type { OutputRecord } from "./declaration/index.ts"
 import { NimplError } from "./deps.ts"
 import { SourceRegistry, type SourceConfig } from "./declaration/registry.ts"
-import { runtime } from "./yatt.ts"
+import { runtime, entities } from "./yatt.ts"
 
 export type Header = {
   YATT_CONFIG?: string[]
@@ -180,7 +180,7 @@ export function prepareFile(fn: string, baseConfig: YattConfig, results: Results
   })
 
   const $yatt = {
-    runtime, public$: {}
+    ...entities, runtime, public$: {}
   }
 
   return {
