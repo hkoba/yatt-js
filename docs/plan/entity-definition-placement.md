@@ -308,7 +308,7 @@ CON を渡すか、`isAsync` で `await` するか）、(c) **実行時の束ね
 - `populator/loader.ts` の `importTypescript`（`data:text/typescript`）をやめる。型注釈なしの JS を出して
   評価する形にする（出力側には型注釈の有無を切り替える仕組みが既にある）。
 - ホスト側で、`EntFnMeta.sourceFile` を `import()` してフォルダごとの `$yatt` を組む。
-- bun と browser でどの評価方法が使えるかは、未検証（下記）。
+- どの評価方法が使えるかは調べた（下の「オンデマンドの評価方法の調査」）。方針は未確定。
 
 ### 9. 既存 entity 定義の移行（`this: Connection` → `CON: Connection`）
 規約統一に伴い、リポジトリ内の entity 関数を機械的に書き換える（**2 の検証に必要**）。
@@ -340,7 +340,92 @@ CON を渡すか、`isAsync` で `await` するか）、(c) **実行時の束ね
   要る。フォルダ用オブジェクトにどう同居させるか。
 - **`base` の単位**。yatt-js の `<!yatt:base>` はテンプレートごとの宣言。YATT::Lite の
   `.htyattconfig.xhf` の `base` はフォルダごと。フォルダ単位の設定を持つかどうか。
-- **オンデマンドの評価方法**（ステップ 8）。bun、node、browser worker のそれぞれで何が使えるか。
+- **オンデマンドの評価方法**（ステップ 8）。何が使えるかは調べた（下の節）。どれを既定にするかが未決。
+
+## 暫定のままになっている点
+
+決まってはいるが、実装が暫定のもの。
+
+- **gas-clasp の entity 定義ファイル**（ステップ 5、9）。正規表現で関数名を拾う仕組みが残っていて、
+  拾った関数は従来どおり `.apply(CON, [...])` で呼ぶ（`EntFnMeta.thisCON`）。ローダー（ステップ 3）に
+  差し替え、定義ファイルを `CON` 第 1 引数に書き直したら、`thisCON` を消す。
+- **組み込み entity の表が手書き**。本体（`src/yatt/entities.ts`）と表
+  （`src/declaration/builtin_entfns.ts`）を別々に書いている。揃っていることはテストで確かめている
+  （`test/entity.test.ts`）。ローダーができたら、本体から導出する。
+- **他のテンプレートで定義された entity は呼べない**。`<!yatt:entity>` は、同じテンプレートの中からしか
+  呼べない（他のテンプレートのものは未実装のエラーになる、`widget/entity/generate.ts`）。
+  base のテンプレートや、同じフォルダの他のテンプレートの entity をどう見せるかは、フォルダごとの表
+  （ステップ 4）と一緒に決める。
+- **`$yatt` の直下に entity 関数と `runtime` が同居している**。`runtime` という名前の entity を定義すると
+  衝突する（フォルダの入れ物は、名前の末尾の `$` で区別できる）。未決の「`$yatt` の形」で扱う。
+
+## オンデマンドの評価方法の調査（2026-12-13）
+
+生成コード（populator）を、実行時に読み込む方法を試した。使ったのは deno 2.9.8、bun 1.3.14、
+node 24.11.0、Chrome と Firefox の headless（module worker の中）。
+
+### どの方法がどこで動くか
+
+| 方法 | deno | bun | node | browser の worker | browser の worker（CSP に `'unsafe-eval'` 無し） |
+|---|---|---|---|---|---|
+| `import('data:text/typescript;…')`（今の方法） | ○ | ○ | × | × | × |
+| `import('data:text/javascript;…')` | ○ | ○ | ○ | ○ | ×（`data:` を許可していない場合） |
+| `import(blob の URL)` | ○ | ○ | × | ○ | ○（`script-src` に `blob:` が有る場合） |
+| `new Function(…)` / 間接 `eval` | ○ | ○ | ○ | ○ | × |
+| `node:vm` の `runInThisContext` | ○ | ○ | ○ | — | — |
+
+- 今の方法は、TypeScript をそのまま読める deno と bun でしか動かない。node と browser は
+  `text/typescript` を受け付けない。
+- **全部で動く方法は無い**。CSP が厳しい browser では `blob:` の import だけが動き、node では
+  `blob:` の import が動かない。
+- CSP を付けた場合は Chrome だけで試した。Firefox は CSP 無しでだけ試した。
+- Cloudflare Workers は試していない（build 方式だけを使う前提なので、対象外）。
+
+### 型注釈なしの出力は、まだ js として読めない
+
+`finalize_codefragment` の `ts: false` で型注釈を落とせるが、populator の出力には、落ちない
+TypeScript の構文が 2 つ残っている（`ts: false` にして全 spec を流すと、ほぼ全部が構文エラーになる）。
+
+- `render_ (this, CON, {…})` の **`this` 引数**。型注釈ではなく引数そのものが TypeScript の構文。
+- widget 呼び出しの body に渡す関数の **`(CON: Connection, {}): void =>`**。`typeAnnotation` で
+  包まれていない。
+
+bun は `data:text/javascript` でも TypeScript の構文を受け付けた（上の 2 つが残った出力でも、
+spec が通った）。なので bun のテストが通っていても、出力が js として正しい証拠にはならない。
+
+### 読み込み直したときに残るメモリ
+
+同じテンプレート（生成コードは約 5KB）を作り直して読み込むことを繰り返し、GC の後に残る量を測った。
+
+| 方法 | node、3000 回 | node、9000 回 | 1 回の読み込み時間 |
+|---|---|---|---|
+| `import('data:…')` | +58 MB | +173 MB | 約 0.5 ms（deno は 8 ms 前後で、回数が増えると遅くなる） |
+| `new Function` | +0.3 MB | — | 約 0.06 ms |
+
+- `import()` で読んだモジュールは、URL ごとにランタイムが持ち続けるので解放されない（node では
+  1 回あたり約 19KB）。テンプレートを書き換えるたびに読み込み直す使い方では、増え続ける。
+- `new Function` で作った関数は、参照が無くなれば解放される。読み込みも 1 桁速い。
+- deno では `new Function` でも +17 MB（3000 回）残った。`data:` は +38 MB、`blob:` は +21 MB。
+  node ほどはっきりした差ではない。`blob:` を node で測ることはできない（動かないため）。
+
+### 試していないこと
+
+- エラーが起きたときの stack trace の読みやすさ（`//# sourceURL=` や source map が各方法で効くか）。
+- 生成コードが `await` を使う場合（`new Function` では async 関数として作る必要が有る）。
+- bun と node での `blob:` / `new Function` を、テスト全体（xhftest）に通すこと。上の表は、手書きの
+  小さな生成コード 1 つで試した結果。
+
+### 案
+
+1. **出力を js にする**。残っている 2 つの TypeScript の構文を直し、オンデマンドでは型注釈なしで出す。
+   これはどの評価方法を選んでも必要。
+2. **既定の評価は `new Function`**。deno、bun、node、CSP の無い browser で動き、読み込み直しても
+   メモリが残らない。populator の出力は import を持たないので、`export` を外すだけで関数の本体に
+   できる。
+3. **評価の入り口を差し替えられるようにする**（`LoaderSession` に、生成コードを受け取って
+   `populate` を返す関数を渡す）。CSP が厳しい場所に playground を置くときは、`blob:` の import を
+   渡す。
+4. `data:text/typescript` の import は、やめる。
 
 ## 検証（実行可能 CLI 活用）
 
