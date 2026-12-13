@@ -27,7 +27,16 @@ export function generate_entpath<T extends Part>(
 
   const offset = 1; // Offset to skip ':' for :x, :fun(), ...
 
-  if (isVarOrCall(head)) {
+  // entmacro は、呼び出しの形のときだけ、変数や entity 関数より先に見る
+  // （YATT::Lite と同じ順）。
+  const entmacro = head.kind === "call"
+    ? ctx.session.entmacro[`entmacro_${head.name}`]
+    : undefined
+
+  if (entmacro && head.kind === "call") {
+    result.push(entmacro(ctx, scope, head))
+  }
+  else if (isVarOrCall(head)) {
     const variable = scope.lookup(head.name)
     if (variable != null) {
       if (head.kind === "call" && !variable.is_callable) {

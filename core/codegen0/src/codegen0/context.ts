@@ -12,12 +12,12 @@ import {
 
 export type {Part, Widget, Entity} from '../declaration/index.ts'
 
-import type {MacroDict} from './macro.ts'
+import type {MacroDict, EntMacroDict} from './macro.ts'
 
 import {primaryNS, entFnPrefix} from '../config.ts'
 import type { SessionTarget } from "@yatt/lrxml";
 
-import {builtinMacros} from './macro/index.ts'
+import {builtinMacros, builtinEntMacros} from './macro/index.ts'
 
 export type CodeKind = 'namespace' | 'module' | 'populator'
 
@@ -28,6 +28,7 @@ export type YattCGenConfig = YattBuildConfig & {
 export type CGenSettings  = BuilderSettings & YattCGenConfig & {
   cgenStyle: CodeKind
   macro: MacroDict
+  entmacro: EntMacroDict
 }
 
 export type CGenRequestSession = CGenSettings & BuilderRequestItems & {
@@ -47,6 +48,8 @@ export function cgenSettings(
     ...builder_session,
     cgenStyle,
     macro: Object.assign({}, builtinMacros, origConfig.macro ?? {}),
+    // entmacro は組み込みだけ。config からはまだ渡せない。
+    entmacro: {...builtinEntMacros},
   }
 
   return session;

@@ -1,0 +1,34 @@
+# entmacro の js 側の動作。言語をまたぐ item は test/spec_xhf に置く。
+
+TITLE: defined in text, without value
+IN:
+ <!yatt:args x>
+ [&yatt:defined(:x);]
+OUT:
+ [0]
+
+TITLE: defined in text, with value
+PARAM[
+- 0
+]
+OUT:
+ [1]
+
+TITLE: defined in text, with empty string
+PARAM[
+- 
+]
+OUT:
+ [1]
+
+TITLE: defined without argument
+IN:
+ <!yatt:args x>
+ [&yatt:defined();]
+ERROR: ^defined\(\) takes exactly 1 argument, got 0
+
+TITLE: defined with too many arguments
+IN:
+ <!yatt:args x y>
+ [&yatt:defined(:x,:y);]
+ERROR: ^defined\(\) takes exactly 1 argument, got 2
