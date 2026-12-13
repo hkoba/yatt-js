@@ -499,9 +499,8 @@ OUT:
  Thanks, v.
 
 TITLE: foreach close, text only
-TODO[js]: list="1..2" (Perl の範囲式) は js では書けない
 IN:
- <yatt:foreach my=i list="1..2">
+ <yatt:foreach my=i list="1, 2">
  &yatt:i;
  </yatt:foreach>
  B
@@ -539,9 +538,8 @@ OUT:
  以上
 
 TITLE: tag at the end of foreach body
-TODO[js]: list="1..2" (Perl の範囲式) は js では書けない
 IN:
- <yatt:foreach my=i list="1..2">
+ <yatt:foreach my=i list="1, 2">
  <yatt:row/>
  </yatt:foreach>
  Z
@@ -606,10 +604,9 @@ OUT:
  U
 
 TITLE: indented </yatt:foreach>
-TODO[js]: list="1..2" (Perl の範囲式) は js では書けない
 IN:
  <ul>
-   <yatt:foreach my=i list="1..2">
+   <yatt:foreach my=i list="1, 2">
      <li>&yatt:i;</li>
    </yatt:foreach>
  </ul>
@@ -659,10 +656,9 @@ OUT:
  ご注文を承りました。
 
 TITLE: indented if in foreach
-TODO[js]: list="1..2" (Perl の範囲式) は js では書けない
 IN:
  <ul>
-   <yatt:foreach my=i list="1..2">
+   <yatt:foreach my=i list="1, 2">
      <yatt:if "1">
        <li>&yatt:i;</li>
      </yatt:if>

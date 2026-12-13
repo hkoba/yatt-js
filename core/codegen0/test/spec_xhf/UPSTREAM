@@ -6,7 +6,7 @@
 # Updates from YATT::Lite are merged by src/spec_xhf_sync.ts, with this blob as the base.
 # See "YATT::Lite との同期" in docs/dev/runnable-modules.md.
 
-1-basic.xhf 586c35955a5c4e5f3f329f8d50344820f4994079 92522b343f2e548574881e770ed1fb764fe2f437
+1-basic.xhf a6d94b28a9509f499577f64b91b331d4c054be11 ee0e6055e1be6025c0f259209a5e82ecc3f41c49
 3-my.xhf c8240989c147a645d4138105e8776a21f156cd2f 9b5700a39a8348c0297e2f7ab6d9e98e3f05c13c
 2-if.xhf 107c09483f27bd2a19f463b7af0f130d03940bea 33500e9c3149431896a47635c22f1dd070f1d2e0
-18-newline-after-tag.xhf 7c91e7de54238fc9dcbf4486ec9843f1dc86fac9 ba1dce852e91544acf1ba9f430d4f66213ba194f
+18-newline-after-tag.xhf a6d94b28a9509f499577f64b91b331d4c054be11 4b6f93ab56691995dbb24fdd87f7ea9adda2a469

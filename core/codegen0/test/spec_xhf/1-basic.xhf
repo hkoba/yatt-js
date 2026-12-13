@@ -127,7 +127,6 @@ IN: <!yatt:args title=text>
  </html>
 
 TITLE: use of envelope
-TODO[js]: OUT[js] が古い（改行が YATT::Lite と揃ったので不要。正本から外す）
 IN:
  <yatt:envelope title="foobar"><yatt:hello "world!"/></yatt:envelope>
  <!yatt:widget hello who>
@@ -140,18 +139,6 @@ OUT:
  <body>
    <h2>foobar</h2>
  Hello world!
- </body>
- </html>
-# XXX: 改行に不満あり
-OUT[js]:
- <html>
-   <head>
-     <title>foobar</title>
-   </head>
- <body>
-   <h2>foobar</h2>
-   Hello world!
- 
  </body>
  </html>
 
