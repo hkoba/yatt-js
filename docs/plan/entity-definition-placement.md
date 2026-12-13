@@ -171,10 +171,24 @@ populator に統合できる根拠: 出力は `export function populate($yatt) {
 
 ### H. 組み込み entity = entmacro か、ランタイムの関数
 - **線引き**: 引数だけで決まり、式 1 つに展開できるものは entmacro。それ以外は関数。
-  - entmacro の候補: `defined`、`coalesce`、`default`、`not`、`and`、`or`、`if`、`ifeq`
-  - 関数の候補: `join`、`format`、`url_encode`、`param`、`strftime` など
-- **関数の組み込み entity** は、ランタイム側のモジュールに置く。`EntFnMeta` は
-  `target: 'shared'`、`sourceFile` がそのモジュール。プロジェクト entity と同じ経路（E）で束ねる。
+  - entmacro: `defined`、`coalesce`、`lexpand`（実装済み）。候補: `not`、`and`、`or`、`if`、`ifeq`
+  - 関数: `val`、`concat`、`default`、`join`、`format`、`url_encode`、`alternative`、`breakpoint`
+    （実装済み）。候補: `param`、`strftime` など
+  - **`default` は関数**。「未定義でも空文字列でもない最初の値」なので、式 1 つに書くと各引数を
+    2 回評価することになる。`coalesce` は `((x) ?? (y) ?? '')` と書けるので entmacro。
+  - **`lexpand` は entmacro**（YATT::Lite でも entmacro）。list を引数の並びに展開するもので、
+    `...((x) ?? [])` を出す。値を返す式ではないので、引数や配列の要素の位置でだけ使える。
+- **関数の組み込み entity の置き場所**: `core/codegen0/src/yatt/entities.ts`（`runtime.ts` の隣）。
+  import を書かない自己完結のファイルにする。gas-clasp へは、`runtime.ts` と同じく namespace に
+  包んでコピーする（`adapter/gas-clasp/build.ts`、`$yatt` の直下に入る）。
+- **コンパイラ側の表**: `core/codegen0/src/declaration/builtin_entfns.ts` の `builtinEntFns`。
+  `EntFnMeta` は `target: 'shared'`、`sourceFile` が上のモジュール。今は手書きで、本体と揃って
+  いることをテストで確かめている（`test/entity.test.ts`）。ステップ 3 のローダーができたら導出する。
+- **呼び出し**: プロジェクトの entity と同じ表・同じ置き場所（`$yatt` の直下）に、解決順の最後と
+  して入れる。生成コードは `$yatt.NAME(...)` の 1 通り。同じ名前のプロジェクト entity が勝つ。
+  ホストは `$yatt` を組むときに `...entities` を入れる（`src/yatt.ts` が `entities` を export する）。
+- **js の予約語と同じ名前の entity**（`default` など）は、関数名の末尾に `_` を付ける
+  （`entFnJsName`）。プロジェクトの entity にも同じ規則が当てはまる。
 - **追加は必要になった順に 1 つずつ**（共有 xhf の item が使うもの、実プロジェクトが使うもの）。
 - **`defined` の展開**: `&yatt:defined(:x);` → `((x != null) ? 1 : 0)`。
   YATT::Lite の `entity_defined`（`defined $val ? 1 : 0`）と出力が揃う。条件式でもそのまま使える
@@ -215,6 +229,15 @@ CON を渡すか、`isAsync` で `await` するか）、(c) **実行時の束ね
   （`spec_xhf_sync.ts annotate --fix`）。
 
 ### 2. `EntFnMeta` と呼び出し形の統一（全スタイル、`widget/entity/generate.ts`）
+
+**実装済み**（下の項目のうち、gas-clasp の entity 定義ファイルの扱いだけが暫定）。
+
+- 暫定: namespace 方式の `list_entity_functions`（正規表現）は引数の形が分からないので、見つけた
+  関数に `thisCON: true` を付け、従来どおり `NAME.apply(CON, [...])` で呼ぶ。ステップ 5 で
+  ローダーに差し替え、ステップ 9 で定義ファイルを移行したら、`thisCON` を消す。
+- template-local entity（`<!yatt:entity>`）は、宣言も呼び出しも CON を第 1 引数にした。
+- entity の引数に書く `[a,b]`（配列）と `{k,v}`（辞書）も、ここで実装した。
+
 唯一の生成箇所を **metadata 駆動の positional CON** に差し替える:
 - `.apply(CON, [args])` を廃止し、
   - `takesCON` → `NAME(CON, ...args)`（引数無しなら `NAME(CON)`）
@@ -268,8 +291,14 @@ CON を渡すか、`isAsync` で `await` するか）、(c) **実行時の束ね
 - `codegen0/module/generate.ts`: **触らない**（凍結、D）。
 
 ### 6. 組み込み entity 関数のモジュール
-- ランタイム側に、関数の組み込み entity を置くモジュールを作る（置き場所は未決、下記）。
+
+**実装済み**（置き場所と呼び出しは H を参照）。フォルダごとの表はまだ無いので、今は 1 つの表
+（`session.entFns`）に既定で入れている。
+
+- ランタイム側に、関数の組み込み entity を置くモジュールを作る。
 - その `EntFnMeta`（`target: 'shared'`）を、どのフォルダの表にも解決順の最後として入れる。
+- 残り: `render`、`HTML` と `special_entities`、`dump`、`template`、`query_string`、
+  `append_params` など（`test/spec_xhf/4-ent.xhf` の `TODO[js]`）。
 
 ### 7. build 用の登録モジュール生成
 - build コマンドが、テンプレートごとの populator 出力をファイルに書き、登録モジュールを 1 つ生成する（E）。
@@ -312,8 +341,6 @@ CON を渡すか、`isAsync` で `await` するか）、(c) **実行時の束ね
 - **`base` の単位**。yatt-js の `<!yatt:base>` はテンプレートごとの宣言。YATT::Lite の
   `.htyattconfig.xhf` の `base` はフォルダごと。フォルダ単位の設定を持つかどうか。
 - **オンデマンドの評価方法**（ステップ 8）。bun、node、browser worker のそれぞれで何が使えるか。
-- **組み込み entity 関数モジュールの置き場所**（ステップ 6）。どのパッケージに置き、gas-clasp へは
-  どう配るか。
 
 ## 検証（実行可能 CLI 活用）
 

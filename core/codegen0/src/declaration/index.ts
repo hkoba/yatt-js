@@ -28,8 +28,11 @@ export type {
   BuilderRequestItems,
   BuilderMap,
   DeclarationProcessor,
-  OutputRecord
+  OutputRecord,
+  EntFnMeta, EntFnTable
 } from './context.ts'
+
+export {builtinEntFns, entFnJsName} from './builtin_entfns.ts'
 
 export type {
   TemplateDeclaration

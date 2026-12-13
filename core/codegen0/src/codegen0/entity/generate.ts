@@ -2,7 +2,7 @@ import type {Entity} from '../../declaration/index.ts'
 
 import type {CodeGenContext} from '../context.ts'
 
-import {type CodeFragment, joinAsArray} from '../codefragment.ts'
+import {type CodeFragment, joinAsArray, typeAnnotation} from '../codefragment.ts'
 
 export function generate_entity(ctx: CodeGenContext<Entity>): CodeFragment {
   const program: CodeFragment = []
@@ -13,7 +13,12 @@ export function generate_entity(ctx: CodeGenContext<Entity>): CodeFragment {
 
   program.push({kind: 'name', code: ctx.part.name, source: ctx.part.nameNode})
 
-  const argDecls = generate_entity_argdecls(ctx, ctx.part)
+  // 第 1 引数は CON (呼ぶ側は widget/entity/generate.ts)。
+  const conT = ctx.session.params.connectionTypeName
+  const argDecls = [
+    ['CON', typeAnnotation(`: ${conT}`)],
+    ...generate_entity_argdecls(ctx, ctx.part)
+  ]
 
   program.push("(", joinAsArray(', ', argDecls), ") {\n");
 

@@ -23,8 +23,24 @@ export type YattBuildConfig = YattConfig & {
   sourceCache?: SourceRegistry
   sourceLoader?: SourceLoader
   varTypeMap?: VarTypeMap
-  entFns?: {[k: string]: any}
+  entFns?: EntFnTable
 }
+
+// entity 関数について、コンパイラが知っておくこと。
+export type EntFnMeta = {
+  // どこで動く関数か。server の生成コードから client のものは呼べない。
+  target: 'shared' | 'server' | 'client'
+  // 第 1 引数に CON を取るか。
+  takesCON: boolean
+  isAsync: boolean
+  // 関数を定義しているファイル。
+  sourceFile: string
+  // 古い規約 (CON を this で受ける) の関数。`NAME.apply(CON, [...])` で呼ぶ。
+  // gas-clasp の entity 定義ファイルを移行するまでの間だけ使う。
+  thisCON?: boolean
+}
+
+export type EntFnTable = {[k: string]: EntFnMeta}
 
 export function isBuilderSession(arg: YattBuildConfig | BuilderRequestSession)
 : arg is BuilderRequestSession {
@@ -49,7 +65,7 @@ export type BuilderSettings = {
   varTypeMap: VarTypeMap
   declCache: DeclTree
   sourceCache: SourceRegistry
-  entFns: {[k: string]: any}
+  entFns: EntFnTable
   templateFolderMap: Map<string, string>
   allowedRouteMethodSet: Set<string>
 }

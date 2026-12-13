@@ -31,6 +31,7 @@ import type {CodeFragment} from '../codefragment.ts'
 import type {TranspileOutput} from '../output.ts'
 
 import {list_entity_functions} from './list_entity_functions.ts'
+import {builtinEntFns} from '../../declaration/builtin_entfns.ts'
 
 import * as Path from 'node:path'
 import {statSync} from 'node:fs'
@@ -56,7 +57,8 @@ export async function generate_namespace(
       entFnsFile, '$yatt' // XXX: entFnPrefix(session.params)
     ) : {}
 
-  session.entFns = entFns
+  // 組み込み entity は解決順の最後。
+  session.entFns = {...builtinEntFns, ...entFns}
 
   const entry = await get_template_declaration(
     session, absFile, source

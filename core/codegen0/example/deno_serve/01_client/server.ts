@@ -8,7 +8,7 @@
 // with a plain <script src="/_dist/index.js">.
 
 import {
-  cgenSettings, freshCGenSession, refresh_populator, runtime,
+  cgenSettings, freshCGenSession, refresh_populator, runtime, entities,
   bundleClientEntries, FileSink, type ClientEntry,
 } from '@yatt/codegen0'
 
@@ -40,9 +40,9 @@ parse_long_options(args, {target: config})
 const baseCgen = cgenSettings('populator', config)
 
 const $yatt = {
+  ...entities,
   runtime,
   public$: {},
-  ...baseCgen.entFns
 }
 
 // --- client TS bundling (FileSink) ---------------------------------------

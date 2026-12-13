@@ -21,7 +21,7 @@ import {type OutputRecord} from '../../declaration/context.ts'
 import type {LoaderSession, HandlerSet} from './loader.ts'
 import {ensureRuntimeNamespace, importTypescript} from './loader.ts'
 
-import {runtime} from '../../yatt.ts'
+import {runtime, entities} from '../../yatt.ts'
 
 export async function runFile(filename: string, params: {[k:string]: any}, config: YattConfig)
 : Promise<string> {
@@ -42,7 +42,7 @@ export async function runSource(
   const session: LoaderSession = {
     ...output.session,
     $yatt: {
-      runtime
+      ...entities, runtime
     }
   }
 

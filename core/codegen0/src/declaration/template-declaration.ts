@@ -49,6 +49,8 @@ import {WidgetBuilder} from './part/widget.ts'
 import {ActionBuilder} from './part/action.ts'
 import {EntityBuilder} from './part/entity.ts'
 
+import {builtinEntFns} from './builtin_entfns.ts'
+
 export function builtin_builders(): BuilderMap {
   const builders = new Map
   builders.set('args', new WidgetBuilder(false, true))
@@ -69,9 +71,12 @@ export function declarationBuilderSession(
     builders = builtin_builders(),
     varTypeMap = builtin_vartypemap(),
     declCache = new Map,
-    entFns = {},
+    entFns: projectEntFns = {},
     ...rest_config
   } = config
+
+  // 組み込み entity は解決順の最後。同じ名前のプロジェクト entity が勝つ。
+  const entFns = {...builtinEntFns, ...projectEntFns}
 
   const buildParams = yattParams(rest_config);
 

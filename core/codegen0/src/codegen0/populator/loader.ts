@@ -12,9 +12,12 @@ import type {
 
 import {generate_populator_for_declentry} from './generate.ts'
 
-import type {runtime} from '../../yatt.ts'
+import type {runtime, entities} from '../../yatt.ts'
 
-export interface $yattType {
+// entity 関数は $yatt の直下に置く。組み込みのものは必ず有る。
+export type BuiltinEntities = typeof entities
+
+export interface $yattType extends BuiltinEntities {
   runtime: typeof runtime;
   [key: `${string}$`]: HandlerSetFolder
 }
