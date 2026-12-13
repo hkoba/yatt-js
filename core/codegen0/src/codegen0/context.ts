@@ -80,6 +80,13 @@ export class CodeGenContextClass<
 
     public hasThis: boolean;
 
+    // widget 呼び出しの body を生成している間は true (→ widget/body.ts)
+    public noLastNewline: boolean = false;
+
+    // いま生成している要素の (閉じ) タグの直後が改行かどうか。
+    // 本体を生成する側 (if, widget 呼び出し) が、最初に読む (→ widget/body.ts)
+    public elemNlFollows: boolean = false;
+
     constructor(
       public template: TemplateDeclaration, public part: PartT,
       session: S,
