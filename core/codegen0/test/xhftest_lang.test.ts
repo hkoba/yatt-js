@@ -287,5 +287,7 @@ test('TODO items do not fail, and are counted apart in the summary', async () =>
     '      todo.xhf:3',
     'TODO passed (remove the TODO):',
     '      todo.xhf:10',
+    // 一覧が画面より長くなるので、最後にも出す。
+    'spec coverage: 40.0% (2 passed / 5 items): 0 nimpl, 0 other failures, 1 todo, 2 skipped',
   ])
 })

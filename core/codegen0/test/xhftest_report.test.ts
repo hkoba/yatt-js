@@ -6,7 +6,7 @@ import {test} from '@cross/test'
 import {assert, assertEquals, assertMatch, assertRejects, assertStringIncludes} from '@std/assert'
 
 import {
-  emptyResults, formatSummary, prepareFile, runItem
+  emptyResults, failureCause, formatSummary, prepareFile, runItem
 } from '../src/xhftest.ts'
 import type {YattConfig} from '../src/config.ts'
 
@@ -154,5 +154,15 @@ test('summary shows coverage and groups failures by cause', async () => {
     '      failures.xhf:30',
     '   1  Values are not equal.',
     '      failures.xhf:36',
+    // 一覧が画面より長くなるので、最後にも出す。
+    'spec coverage: 33.3% (5 passed / 15 items): 3 nimpl, 5 other failures, 0 todo, 2 skipped',
   ])
+})
+
+test('summary names a generated module without its data: url', () => {
+  const url = 'data:text/typescript;base64,aW50ZXJmYWNl+/Zm9v=='
+  assertEquals(
+    failureCause(`Missing initializer in const declaration at ${url}:11:13`),
+    'Missing initializer in const declaration at <generated>'
+  )
 })
