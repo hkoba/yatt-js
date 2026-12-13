@@ -23,6 +23,8 @@ export async function generate_putargs(
   // , delegateVars
 ): Promise<CodeFragment>
 {
+  // 閉じタグの直後が改行かどうか。内側の生成で書き換わる前に読む。
+  const elemNlFollows = ctx.elemNlFollows
   const formalArgs = calleeWidget.argMap;
   const positionalArgs = formalArgs.entries()
   const actualArgs: Map<string, CodeFragment> = new Map
@@ -123,7 +125,11 @@ export async function generate_putargs(
         case "widget": {
           const bodyScope = new VarScope(BODY.widget.argMap, scope);
           const {argDecls} = generate_argdecls(ctx, bodyScope, BODY.widget);
-          const bodyProgram = await generate_body(ctx, bodyScope, node.children);
+          const bodyProgram = await generate_body(ctx, bodyScope, node.children, {
+            cutLeadingNl: true, noLastNewline: true,
+            // body の後ろに属性要素が有る時は、字下げを捨てるだけ。
+            bodyMode: true, closeNl: elemNlFollows && !node.footer?.length
+          });
           const conT = ctx.session.params.connectionTypeName
           actualArgs.set(
             BODY_NAME,

@@ -11,7 +11,6 @@ OUT:
 
 
 TITLE: my text
-TODO[js]: <yatt:my .../> の直後の改行が出力に残る
 IN:
  <yatt:my x="foo" y='bar' z="baz"/>
  &yatt:x; &yatt:y; &yatt:z;
@@ -162,7 +161,6 @@ IN:
  &yatt:x;
 
 TITLE: Scope isolation.
-TODO[js]: <yatt:my .../> の直後の改行が出力に残る
 IN:
  <yatt:my x="bar"/>
  <yatt:otherfile/>

@@ -12,7 +12,6 @@ PARAM[
 OUT:
  world!
 
-TODO[js]: <yatt:if ...> や <:yatt:else/> の直後の改行が出力に残る
 PARAM[
 - 2
 ]
@@ -32,7 +31,6 @@ PARAM[
 OUT:
  world!
 
-TODO[js]: <yatt:if ...> や <:yatt:else/> の直後の改行が出力に残る
 PARAM[
 - 2
 ]
@@ -42,7 +40,6 @@ OUT:
 
 
 TITLE: if else
-TODO[js]: <yatt:if ...> や <:yatt:else/> の直後の改行が出力に残る
 IN:
  <!yatt:args x>
  <h2>Hello</h2>
@@ -59,7 +56,6 @@ OUT:
  space!
  
 
-TODO[js]: <yatt:if ...> や <:yatt:else/> の直後の改行が出力に残る
 PARAM[
 - 2
 ]
@@ -223,7 +219,6 @@ ERROR: Syntax error, not allowed here:
 # &yatt:defined(...); is the portable way to test definedness.
 
 TITLE: if elsif else (with &yatt:defined)
-TODO[js]: <yatt:if ...> や <:yatt:else/> の直後の改行が出力に残る (#16)
 IN:
  <!yatt:args x>
  <h2>Hello</h2>
@@ -239,7 +234,6 @@ OUT:
  space!
  
 
-TODO[js]: <yatt:if ...> や <:yatt:else/> の直後の改行が出力に残る (#16)
 PARAM[
 - 1
 ]
@@ -248,7 +242,6 @@ OUT:
  decades!
  
 
-TODO[js]: <yatt:if ...> や <:yatt:else/> の直後の改行が出力に残る (#16)
 PARAM[
 - 2
 ]

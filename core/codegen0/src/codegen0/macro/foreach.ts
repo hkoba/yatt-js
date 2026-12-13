@@ -51,7 +51,11 @@ export async function macro_foreach(
   if (node.children == null)
     ctx.token_error(node, `BUG?: foreach body is empty!`)
 
-  const body = await generate_body(ctx, localScope, node.children)
+  const body = await generate_body(ctx, localScope, node.children, {
+    cutLeadingNl: true, noLastNewline: false, dropTrailingIndent: true,
+    // 繰り返しごとに改行が出ては困るので、字下げを改行には置き換えない。
+    bodyMode: true, closeNl: false
+  })
 
   const output: CodeFragment[] = []
   output.push(

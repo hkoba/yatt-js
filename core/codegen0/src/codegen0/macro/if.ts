@@ -9,7 +9,7 @@ import type {CodeFragment} from "../codefragment.ts"
 import type {VarScope} from '../varscope.ts'
 
 import {generate_as_list} from '../template_context/list.ts'
-import {generate_body} from '../widget/body.ts'
+import {generate_body, startsWithNl} from '../widget/body.ts'
 
 import {isError} from '../../utils/isError.ts'
 
@@ -83,11 +83,17 @@ export async function macro_if(
     }
   }
 
-  for (const arm of armList) {
-    // console.log(`arm: `, arm)
-    const [pre, guard, post, body] = arm;
+  // </yatt:if> の直後が改行かどうか。内側の生成で書き換わる前に読む。
+  const elemNlFollows = ctx.elemNlFollows
+  for (let i = 0; i < armList.length; i++) {
+    const [pre, guard, post, body] = armList[i];
+    // この節を閉じるタグ (<:yatt:else/> か </yatt:if>) の直後が改行か。
+    const next = armList[i + 1]
+    const closeNl = next ? startsWithNl(ctx, next[3][0]) : elemNlFollows
     output.push(pre, guard ? generate_as_list(ctx, scope, guard) : "", post)
-    output.push(' {', await generate_body(ctx, scope, body), '}')
+    output.push(' {', await generate_body(ctx, scope, body, {
+      cutLeadingNl: true, bodyMode: true, closeNl
+    }), '}')
   }
 
   return {output}

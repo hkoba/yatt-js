@@ -383,17 +383,20 @@ export function formatSummary(
   const total = passed + skipped + failures.length + todo.length
   const percent = total ? (passed / total * 100).toFixed(1) : '0.0'
 
-  return [
-    `spec coverage: ${percent}% (${passed} passed / ${total} items)`
-      + `: ${nimpl.length} nimpl, ${others.length} other failures,`
-      + ` ${todo.length} todo, ${skipped} skipped`,
+  const coverage = `spec coverage: ${percent}% (${passed} passed / ${total} items)`
+    + `: ${nimpl.length} nimpl, ${others.length} other failures,`
+    + ` ${todo.length} todo, ${skipped} skipped`
+  const details = [
     ...formatGroups('NIMPL:', nimpl, (f) => f.nimpl!),
     ...formatGroups('Other failures:', others, (f) => failureCause(f.message)),
     ...formatGroups('TODO:', todo, (f) => f.nimpl ?? failureCause(f.message)),
     ...(todoPassed.length
       ? ['TODO passed (remove the TODO):', `      ${todoPassed.map(itemLocation).join(', ')}`]
       : []),
-  ].join('\n')
+  ]
+
+  // The details can be longer than a screen, so the coverage comes last too.
+  return [coverage, ...details, ...(details.length ? [coverage] : [])].join('\n')
 }
 
 function formatGroups(
@@ -419,10 +422,15 @@ export function failureCause(message: string): string {
     return FOLLOW_ON
   }
   return message.split('\n')[0]
+    // A generated module is named by a data: url, which takes a whole screen
+    // and differs for each item, as does the position in it.
+    .replace(RE_GENERATED_URL_AT, '<generated>')
     // The position in the template differs for each item.
     .replace(/ at \S+ line \d+ column \d+$/, '')
     .replace(/\S*\/(?=[^\s\/]+\.ts\b)/g, '')
 }
+
+const RE_GENERATED_URL_AT = /data:text\/typescript;base64,[A-Za-z0-9+\/=.]+(?::\d+)*/g
 
 function testTitle(item: TestItem): string {
   const todo = item.TODO != null ? ' # TODO' : ''
